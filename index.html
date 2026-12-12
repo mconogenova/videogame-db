@@ -380,6 +380,25 @@
   .cover-actions{ display:flex; gap:8px; flex-wrap:wrap; }
   .cover-pick{ display:inline-block; background:var(--paper); border:1px solid var(--ink); border-radius:var(--radius); padding:10px 16px; font-size:14px; font-weight:600; color:var(--ink); cursor:pointer; }
 
+  /* Ricerca IGDB nel form */
+  .igdb-wrap{ margin-top:8px; }
+  .igdb-wrap:empty{ display:none; }
+  .igdb-list{ border:1px solid var(--border-strong); border-radius:var(--radius); background:var(--paper-hi); max-height:340px; overflow-y:auto; box-shadow: var(--shadow-flat-sm); }
+  .igdb-item{
+    display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:none; border:none;
+    border-top:1px solid var(--line); padding:7px 10px; cursor:pointer; font-family:var(--sans); color:var(--ink);
+  }
+  .igdb-item:first-child{ border-top:none; }
+  .igdb-item:hover, .igdb-item:focus-visible{ background: var(--paper-dim); outline:none; }
+  .igdb-thumb{ width:36px; height:48px; flex-shrink:0; border-radius:2px; overflow:hidden; background:var(--paper-dim); display:flex; align-items:center; justify-content:center; color:var(--ink-soft); }
+  .igdb-thumb img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .igdb-name{ font-size:14px; font-weight:600; flex:1; }
+  .igdb-year{ font-size:12.5px; color:var(--ink-soft); font-family:var(--mono); }
+  .igdb-note{ font-size:12.5px; color:var(--ink-soft); padding:8px 10px; border:1px dashed var(--border-strong); border-radius:var(--radius); }
+  .igdb-note.err{ color:var(--stamp); border-color:var(--stamp); }
+  .igdb-note.ok{ color:var(--sage); border-color:var(--sage); }
+  .igdb-credit{ font-size:11px; color:var(--ink-soft); text-align:right; margin:4px 2px 0; }
+
   /* ---------- Modal ---------- */
   .overlay{
     position: fixed; inset:0; background: rgba(43,36,32,0.55);
@@ -659,6 +678,7 @@
   import {
     getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut
   } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
+  import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-functions.js";
   import {
     initializeFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, writeBatch, persistentLocalCache
   } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
@@ -678,14 +698,16 @@
   // anche senza rete, e sincronizza da sola non appena torna la connessione.
   const db = initializeFirestore(fbApp, { localCache: persistentLocalCache() });
 
-  window.__fb = { auth, db, doc, getDoc, setDoc, deleteDoc, collection, getDocs, writeBatch, onAuthStateChanged, signInWithEmailAndPassword, signOut };
+  // Cloud Functions (ricerca IGDB): stessa regione in cui è deployata la funzione.
+  const functions = getFunctions(fbApp, 'europe-west1');
+  window.__fb = { functions, httpsCallable, auth, db, doc, getDoc, setDoc, deleteDoc, collection, getDocs, writeBatch, onAuthStateChanged, signInWithEmailAndPassword, signOut };
 </script>
 
 <script type="module">
 (function(){
 "use strict";
 
-const { auth, db, doc, getDoc, setDoc, deleteDoc, collection, getDocs, writeBatch, onAuthStateChanged, signInWithEmailAndPassword, signOut } = window.__fb;
+const { functions, httpsCallable, auth, db, doc, getDoc, setDoc, deleteDoc, collection, getDocs, writeBatch, onAuthStateChanged, signInWithEmailAndPassword, signOut } = window.__fb;
 let currentUser = null;
 
 /* ============ Helpers ============ */
@@ -1712,6 +1734,7 @@ function openDetail(id){
         <h4>Informazioni generali</h4>
         <div class="detail-row"><span>Genere</span><span>${esc((g.genres||[]).join(', '))||'—'}</span></div>
         <div class="detail-row"><span>Data di uscita</span><span>${esc(g.releaseDate)||'—'}</span></div>
+        ${!isFutureRelease(g) && (g.releasePlatforms||[]).length ? `<div class="detail-row"><span>Piattaforme disponibili</span><span>${esc(g.releasePlatforms.join(', '))}</span></div>` : ''}
         <div class="detail-row"><span>Tipo</span><span>${g.isInfinite ? 'Infinito / senza fine (roguelike, live-service…)' : 'Con una fine'}</span></div>
       </div>
 
@@ -1782,7 +1805,7 @@ function blankGame(){
     status:'da-giocare', wantToBuy:false, wishlistPrice:null, abandoned:false,
     preorder:false, preorderPrice:null, releasePlatforms:[], hype:null,
     play:{ platform:'', accessType:'', startDate:'', endDate:'', hours:0, rating:0, review:'' },
-    ownership:[], notes:'', coverImage:''
+    ownership:[], notes:'', coverImage:'', igdbId:null
   };
 }
 
@@ -1790,6 +1813,7 @@ function openForm(id){
   const existing = id ? state.games.find(x=>x.id===id) : null;
   draft = existing ? JSON.parse(JSON.stringify(existing)) : blankGame();
   draft._isNew = !existing;
+  resetIgdb();
   renderFormShell();
 }
 
@@ -1867,7 +1891,8 @@ function renderFormBody(){
       <legend>Informazioni generali</legend>
       <div class="field">
         <label>Titolo *</label>
-        <input type="text" data-field="title" value="${esc(g.title)}" placeholder="Titolo del gioco">
+        <input type="text" data-field="title" value="${esc(g.title)}" placeholder="Titolo del gioco"${g._isNew ? ' autocomplete="off"' : ''}>
+        ${g._isNew ? '<div class="igdb-wrap" id="igdb-box" aria-live="polite"></div>' : ''}
       </div>
       <div class="field-row">
         <div class="field">
@@ -2017,6 +2042,92 @@ function renderFormBody(){
       </div>
     </fieldset>
   `;
+  renderIgdbBox();
+}
+
+/* ============ Ricerca IGDB (via Cloud Function, solo form "Aggiungi") ============ */
+const igdbSearchFn = httpsCallable(functions, 'igdbSearch', { timeout: 15000 });
+const igdbGameFn = httpsCallable(functions, 'igdbGame', { timeout: 30000 });
+const igdb = { timer:null, reqId:0, status:'idle', results:[], msg:'' };
+
+function resetIgdb(){
+  clearTimeout(igdb.timer);
+  igdb.reqId++;
+  igdb.status = 'idle'; igdb.results = []; igdb.msg = '';
+}
+function igdbErrorText(e){
+  if(!navigator.onLine) return 'Sei offline: la ricerca IGDB non è disponibile. Puoi comunque inserire il gioco a mano.';
+  const code = (e && e.code) || '';
+  if(code === 'functions/unauthenticated') return 'Sessione scaduta: esci e accedi di nuovo per usare la ricerca IGDB. Puoi comunque inserire il gioco a mano.';
+  if(code === 'functions/not-found') return 'Gioco non trovato su IGDB. Puoi inserirlo a mano.';
+  if(code === 'functions/resource-exhausted') return 'Troppe richieste a IGDB: riprova tra qualche secondo.';
+  if(code === 'functions/not-found' || code === 'functions/unavailable' || code === 'functions/internal' || code === 'functions/deadline-exceeded'){
+    return 'Ricerca IGDB non raggiungibile al momento (' + code + '). Puoi comunque inserire il gioco a mano.';
+  }
+  return 'Ricerca IGDB non riuscita' + (code ? ' (' + code + ')' : '') + '. Puoi comunque inserire il gioco a mano.';
+}
+function scheduleIgdbSearch(q){
+  clearTimeout(igdb.timer);
+  q = (q || '').trim();
+  if(q.length < 3){
+    igdb.reqId++; igdb.status = 'idle'; igdb.results = [];
+    renderIgdbBox();
+    return;
+  }
+  igdb.timer = setTimeout(()=> runIgdbSearch(q), 400);
+}
+async function runIgdbSearch(q){
+  const id = ++igdb.reqId;
+  igdb.status = 'loading'; renderIgdbBox();
+  try{
+    const res = await igdbSearchFn({ query: q });
+    if(id !== igdb.reqId) return; // risposta vecchia: nel frattempo ho digitato altro
+    igdb.results = (res.data && res.data.results) || [];
+    igdb.status = igdb.results.length ? 'results' : 'empty';
+  }catch(e){
+    if(id !== igdb.reqId) return;
+    console.error('Errore ricerca IGDB', e);
+    igdb.status = 'error'; igdb.msg = igdbErrorText(e);
+  }
+  renderIgdbBox();
+}
+function renderIgdbBox(){
+  const box = document.getElementById('igdb-box');
+  if(!box) return;
+  const st = igdb.status;
+  if(st === 'idle'){ box.innerHTML = ''; return; }
+  if(st === 'loading'){ box.innerHTML = '<div class="igdb-note">Cerco su IGDB…</div>'; return; }
+  if(st === 'picking'){ box.innerHTML = '<div class="igdb-note">Importo i dati del gioco…</div>'; return; }
+  if(st === 'empty'){ box.innerHTML = '<div class="igdb-note">Nessun risultato su IGDB: compila i campi a mano.</div>'; return; }
+  if(st === 'error'){ box.innerHTML = '<div class="igdb-note err">' + esc(igdb.msg) + '</div>'; return; }
+  if(st === 'done'){ box.innerHTML = '<div class="igdb-note ok">Dati importati da IGDB: controllali e modificali se serve.</div>'; return; }
+  box.innerHTML = '<div class="igdb-list">' + igdb.results.map(r => `
+      <button type="button" class="igdb-item" data-igdb-pick="${esc(r.id)}">
+        <span class="igdb-thumb">${r.thumb ? `<img src="${esc(r.thumb)}" alt="" loading="lazy">` : '<i class="ti ti-device-gamepad-2" aria-hidden="true"></i>'}</span>
+        <span class="igdb-name">${esc(r.name)}</span>
+        <span class="igdb-year">${r.year ? esc(r.year) : '—'}</span>
+      </button>`).join('') + '</div><div class="igdb-credit">Fonte: IGDB.com</div>';
+}
+async function pickIgdb(id){
+  igdb.status = 'picking'; renderIgdbBox();
+  try{
+    const res = await igdbGameFn({ id: Number(id) });
+    const d = res.data || {};
+    // Compilo SOLO i campi "oggettivi": quelli personali restano come sono.
+    if(d.name) draft.title = d.name;
+    if(d.genres && d.genres.length) draft.genres = d.genres;
+    if(d.releaseDate) draft.releaseDate = d.releaseDate;
+    if(d.platforms && d.platforms.length) draft.releasePlatforms = d.platforms;
+    if(d.coverImage) draft.coverImage = d.coverImage;
+    draft.igdbId = d.id;
+    resetIgdb();
+    igdb.status = 'done';
+    renderFormBody();
+  }catch(e){
+    console.error('Errore importazione IGDB', e);
+    igdb.status = 'error'; igdb.msg = igdbErrorText(e);
+    renderIgdbBox();
+  }
 }
 
 // Ridimensiona (max 400px di larghezza) e comprime in JPEG, scendendo di
@@ -2079,6 +2190,7 @@ function onFormFieldChange(e){
   }
   if(!t.matches('[data-field]')) return;
   const field = t.dataset.field;
+  if(field === 'title' && e.type === 'input' && draft._isNew) scheduleIgdbSearch(t.value);
 
   // Fix bug date: mentre si digitano le cifre di un input type="date" (es. si
   // sta riscrivendo solo l'anno), finché la data non è completa il browser
@@ -2140,6 +2252,10 @@ function onFormFieldBlur(e){
 
 function onFormDialogClick(e){
   const t = e.target;
+  const pick = t.closest && t.closest('[data-igdb-pick]');
+  if(pick){ pickIgdb(pick.dataset.igdbPick); return; }
+  // Click fuori dalla tendina: la richiudo (resta possibile riscrivere il titolo per riaprirla).
+  if(igdb.status === 'results' && !(t.closest && t.closest('.igdb-wrap'))){ resetIgdb(); renderIgdbBox(); }
   if(t.matches('[data-action="close"]')){ closeForm(); return; }
   if(t.matches('[data-action="save"]')){ saveDraft(); return; }
   if(t.matches('[data-action="remove-cover"]')){
@@ -2161,6 +2277,7 @@ function onFormDialogClick(e){
 }
 
 function closeForm(){
+  resetIgdb();
   document.getElementById('overlay-form').classList.add('hidden');
   draft = null;
 }
@@ -2176,7 +2293,7 @@ async function saveDraft(){
     // per non lasciare dati incoerenti nascosti nella scheda.
     draft.preorder = false;
     draft.preorderPrice = null;
-    draft.releasePlatforms = [];
+    // releasePlatforms resta (può arrivare da IGDB: "piattaforme disponibili")
   }
   if(draft.status !== 'finito'){
     draft.abandoned = false;
