@@ -275,14 +275,16 @@
     border: 2px solid var(--ink);
     border-radius: 10px;
     box-shadow: var(--shadow-flat);
-    padding: 16px 16px 14px;
+    padding: 0;
+    overflow: hidden;
     cursor: pointer;
     position: relative;
     transition: transform 0.12s ease, box-shadow 0.12s ease;
     display:flex;
     flex-direction:column;
-    gap: 10px;
+    gap: 0;
   }
+  .card-body{ padding: 14px 16px 14px; display:flex; flex-direction:column; gap:10px; flex:1; }
   .card:hover{ transform: translate(-2px,-2px); box-shadow: 6px 6px 0 rgba(43,36,32,0.22); }
 
   /* Cornice colorata in base allo stato della card (coerente coi badge) */
@@ -344,6 +346,39 @@
 
   .card-tags{ display:flex; gap:6px; flex-wrap:wrap; margin-top:auto; }
   .badges-row{ display:flex; gap:6px; flex-wrap:wrap; }
+
+  /* ---------- Copertina (card + dettaglio) ---------- */
+  .cover{ position:relative; width:100%; aspect-ratio: 16 / 9; background: var(--paper-dim); overflow:hidden; flex-shrink:0; }
+  .cover img{ display:block; width:100%; height:100%; object-fit:cover; }
+  .cover-ph{
+    width:100%; height:100%; display:flex; align-items:center; justify-content:center;
+    background: repeating-linear-gradient(45deg, var(--paper-dim), var(--paper-dim) 10px, #D6CAA2 10px, #D6CAA2 20px);
+    color: var(--ink-soft);
+  }
+  .cover-ph i{ font-size: 44px; opacity:.6; }
+  .cover-badges{ position:absolute; left:8px; bottom:8px; right:8px; display:flex; flex-wrap:wrap; gap:5px; }
+  /* Badge sopra la foto: sfondo opaco (colore carta + tinta della categoria) e ombra,
+     così testo e colori restano leggibili su qualsiasi immagine. */
+  .cover-badges .badge{ box-shadow: 0 1px 4px rgba(0,0,0,0.45); }
+  .cover-badges .badge.in-corso{ background: linear-gradient(rgba(156,59,46,0.14),rgba(156,59,46,0.14)), var(--paper-hi); }
+  .cover-badges .badge.finito{ background: linear-gradient(rgba(27,144,78,0.14),rgba(27,144,78,0.14)), var(--paper-hi); }
+  .cover-badges .badge.da-giocare{ background: linear-gradient(rgba(62,82,102,0.14),rgba(62,82,102,0.14)), var(--paper-hi); }
+  .cover-badges .badge.infinito{ background: linear-gradient(rgba(38,123,241,0.14),rgba(38,123,241,0.14)), var(--paper-hi); }
+  .cover-badges .badge.comprare{ background: linear-gradient(rgba(147,115,46,0.18),rgba(147,115,46,0.18)), var(--paper-hi); color:#6F5519; }
+  .cover-badges .badge.in-uscita{ background: linear-gradient(rgba(244,160,98,0.28),rgba(244,160,98,0.28)), var(--paper-hi); }
+  .cover-badges .badge.solo-collezione{ background: linear-gradient(rgba(122,76,107,0.14),rgba(122,76,107,0.14)), var(--paper-hi); }
+  .cover-badges .badge.prenotato{ background: linear-gradient(rgba(82,101,74,0.16),rgba(82,101,74,0.16)), var(--paper-hi); }
+  .cover-badges .badge.abbandonato{ background: linear-gradient(rgba(156,59,46,0.14),rgba(156,59,46,0.14)), var(--paper-hi); }
+  .dialog > .cover{ aspect-ratio: 16 / 9; max-height: 260px; border-radius: var(--radius) var(--radius) 0 0; }
+  .dialog > .cover + .dialog-head{ border-radius: 0; }
+
+  /* Campo copertina nel form */
+  .cover-edit{ display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  .cover-preview{ width:160px; aspect-ratio:16/9; border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; background:var(--paper-dim); display:flex; align-items:center; justify-content:center; color:var(--ink-soft); }
+  .cover-preview img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .cover-preview i{ font-size:32px; opacity:.6; }
+  .cover-actions{ display:flex; gap:8px; flex-wrap:wrap; }
+  .cover-pick{ display:inline-block; background:var(--paper); border:1px solid var(--ink); border-radius:var(--radius); padding:10px 16px; font-size:14px; font-weight:600; color:var(--ink); cursor:pointer; }
 
   /* ---------- Modal ---------- */
   .overlay{
@@ -943,6 +978,7 @@ function normalizeGames(games){
     if(!Array.isArray(g.ownership)) g.ownership = g.ownership ? [g.ownership] : [];
     if(!Array.isArray(g.releasePlatforms)) g.releasePlatforms = g.releasePlatforms ? [g.releasePlatforms] : [];
     if(typeof g.title !== 'string') g.title = g.title == null ? '' : String(g.title);
+    if(typeof g.coverImage !== 'string') g.coverImage = '';
   });
 }
 
@@ -1497,6 +1533,13 @@ const BORDER_CLASS_BY_MODE = {
   'solo-collezione':'b-collezione'
 };
 
+function coverHtml(g, badgesHtml){
+  const media = g.coverImage
+    ? `<img src="${esc(g.coverImage)}" alt="Copertina di ${esc(g.title)}" loading="lazy" decoding="async">`
+    : `<div class="cover-ph" aria-hidden="true"><i class="ti ti-device-gamepad-2"></i></div>`;
+  return `<div class="cover">${media}${badgesHtml ? `<div class="cover-badges">${badgesHtml}</div>` : ''}</div>`;
+}
+
 function cardTemplate(g){
   const badges = [];
   const sl = statusLabel(g);
@@ -1505,9 +1548,6 @@ function cardTemplate(g){
   if(g.wantToBuy) badges.push(`<span class="badge comprare">Da comprare</span>`);
   if(isFutureRelease(g) && g.preorder) badges.push(`<span class="badge prenotato">Prenotato</span>`);
   if(g.status === 'finito' && g.abandoned) badges.push(`<span class="badge abbandonato">Abbandonato</span>`);
-
-  const platforms = allPlatformsOf(g);
-  const dots = platforms.map(p => `<span class="dot"><i style="background:${hashColor(p)}"></i>${esc(p)}</span>`).join('');
 
   const mode = cardMode(g);
   const borderClass = BORDER_CLASS_BY_MODE[mode] || 'b-da-giocare';
@@ -1572,14 +1612,15 @@ function cardTemplate(g){
 
   return `
     <div class="card ${borderClass}" data-id="${g.id}">
-      <div class="card-top">
-        <h3 class="card-title">${esc(g.title)}</h3>
+      ${coverHtml(g, badges.join(''))}
+      <div class="card-body">
+        <div class="card-top">
+          <h3 class="card-title">${esc(g.title)}</h3>
+        </div>
+        <div class="card-meta">
+          ${rows.join('')}
+        </div>
       </div>
-      ${badges.length ? `<div class="badges-row">${badges.join('')}</div>` : ''}
-      <div class="card-meta">
-        ${rows.join('')}
-      </div>
-      ${dots ? `<div class="card-tags">${dots}</div>` : ''}
     </div>
   `;
 }
@@ -1661,13 +1702,12 @@ function openDetail(id){
   if(g.status === 'finito' && g.abandoned) badges.push(`<span class="badge abbandonato">Abbandonato</span>`);
 
   dlg.innerHTML = `
+    ${coverHtml(g, badges.join(''))}
     <div class="dialog-head">
       <h2>${esc(g.title)}</h2>
       <button data-action="close">&times;</button>
     </div>
     <div class="dialog-body">
-      <div class="badges-row" style="margin-bottom:14px;">${badges.join('')}</div>
-
       <div class="detail-section">
         <h4>Informazioni generali</h4>
         <div class="detail-row"><span>Genere</span><span>${esc((g.genres||[]).join(', '))||'—'}</span></div>
@@ -1742,7 +1782,7 @@ function blankGame(){
     status:'da-giocare', wantToBuy:false, wishlistPrice:null, abandoned:false,
     preorder:false, preorderPrice:null, releasePlatforms:[], hype:null,
     play:{ platform:'', accessType:'', startDate:'', endDate:'', hours:0, rating:0, review:'' },
-    ownership:[], notes:''
+    ownership:[], notes:'', coverImage:''
   };
 }
 
@@ -1808,6 +1848,21 @@ function renderFormBody(){
   `).join('');
 
   document.getElementById('form-body').innerHTML = `
+    <fieldset>
+      <legend>Copertina</legend>
+      <div class="cover-edit">
+        ${g.coverImage
+          ? `<div class="cover-preview"><img src="${esc(g.coverImage)}" alt="Anteprima copertina"></div>`
+          : `<div class="cover-preview"><i class="ti ti-device-gamepad-2" aria-hidden="true"></i></div>`}
+        <div class="cover-actions">
+          <label class="cover-pick" for="f-cover">${g.coverImage ? 'Cambia immagine' : 'Carica immagine'}</label>
+          <input type="file" id="f-cover" data-cover-file accept="image/*" hidden>
+          ${g.coverImage ? `<button type="button" class="danger" data-action="remove-cover">Rimuovi</button>` : ''}
+        </div>
+      </div>
+      <p class="hint" style="margin-top:8px; margin-bottom:0;">Facoltativa. Viene ridimensionata (max 400 px) e compressa prima del salvataggio${g.coverImage ? ' · circa ' + Math.round(g.coverImage.length * 0.75 / 1024) + ' KB' : ''}.</p>
+    </fieldset>
+
     <fieldset>
       <legend>Informazioni generali</legend>
       <div class="field">
@@ -1964,8 +2019,56 @@ function renderFormBody(){
   `;
 }
 
+// Ridimensiona (max 400px di larghezza) e comprime in JPEG, scendendo di
+// qualità (e, se serve, di dimensioni) finché non rientra in ~150 KB.
+function compressImage(file){
+  return new Promise((resolve, reject)=>{
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = ()=>{
+      URL.revokeObjectURL(url);
+      try{
+        const TARGET_BYTES = 150 * 1024;
+        const bytesOf = d => Math.round((d.length - d.indexOf(',') - 1) * 0.75);
+        let width = Math.min(400, img.naturalWidth);
+        let out = '';
+        for(let attempt=0; attempt<6; attempt++){
+          const height = Math.max(1, Math.round(img.naturalHeight * width / img.naturalWidth));
+          const canvas = document.createElement('canvas');
+          canvas.width = width; canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#fff'; ctx.fillRect(0,0,width,height); // PNG trasparenti -> sfondo bianco
+          ctx.drawImage(img, 0, 0, width, height);
+          for(const q of [0.82, 0.72, 0.62, 0.5]){
+            out = canvas.toDataURL('image/jpeg', q);
+            if(bytesOf(out) <= TARGET_BYTES) return resolve(out);
+          }
+          width = Math.max(160, Math.round(width * 0.85));
+        }
+        resolve(out);
+      }catch(err){ reject(err); }
+    };
+    img.onerror = ()=>{ URL.revokeObjectURL(url); reject(new Error('Immagine non leggibile')); };
+    img.src = url;
+  });
+}
+async function handleCoverFile(input){
+  const file = input.files && input.files[0];
+  if(!file) return;
+  if(!/^image\//.test(file.type)){ alert('Seleziona un file immagine.'); input.value = ''; return; }
+  try{
+    draft.coverImage = await compressImage(file);
+    renderFormBody();
+  }catch(err){
+    console.error('Errore elaborazione copertina', err);
+    alert("Non riesco a leggere questa immagine. Prova con un altro file (JPEG, PNG o WebP).");
+    input.value = '';
+  }
+}
+
 function onFormFieldChange(e){
   const t = e.target;
+  if(t.matches('[data-cover-file]')){ if(e.type === 'change') handleCoverFile(t); return; }
   if(t.matches('[data-own]')){
     const idx = Number(t.dataset.ownIndex);
     const key = t.dataset.own;
@@ -2039,6 +2142,11 @@ function onFormDialogClick(e){
   const t = e.target;
   if(t.matches('[data-action="close"]')){ closeForm(); return; }
   if(t.matches('[data-action="save"]')){ saveDraft(); return; }
+  if(t.matches('[data-action="remove-cover"]')){
+    draft.coverImage = '';
+    renderFormBody();
+    return;
+  }
   if(t.matches('[data-action="add-owned"]')){
     draft.ownership.push({ platform:'', format:'digitale', store:'', drmFree:false, price:null });
     renderFormBody();
