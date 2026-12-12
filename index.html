@@ -246,7 +246,7 @@
   main{ flex:1; padding: 22px 24px 60px; }
   .grid{
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(252px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
     gap: 20px;
   }
 
@@ -281,10 +281,11 @@
     position: relative;
     transition: transform 0.12s ease, box-shadow 0.12s ease;
     display:flex;
-    flex-direction:column;
+    flex-direction:row;
+    align-items:stretch;
     gap: 0;
   }
-  .card-body{ padding: 14px 16px 14px; display:flex; flex-direction:column; gap:10px; flex:1; }
+  .card-body{ padding: 10px 12px 10px 12px; display:flex; flex-direction:column; gap:6px; flex:1; min-width:0; }
   .card:hover{ transform: translate(-2px,-2px); box-shadow: 6px 6px 0 rgba(43,36,32,0.22); }
 
   /* Cornice colorata in base allo stato della card (coerente coi badge) */
@@ -306,7 +307,7 @@
   .flames{ display:inline-flex; gap:2px; align-items:center; }
 
   .card-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
-  .card-title{ font-family: var(--serif); font-size: 18px; font-weight:700; line-height:1.25; margin:0; }
+  .card-title{ font-family: var(--serif); font-size: 16px; font-weight:700; line-height:1.25; margin:0; }
   .badge{
     font-size: 11.5px;
     font-weight: 600;
@@ -326,8 +327,8 @@
   .badge.prenotato{ background: rgba(82,101,74,0.14); color: var(--sage); border-color: rgba(82,101,74,0.35); }
   .badge.abbandonato{ background: rgba(156,59,46,0.12); color: var(--stamp); border-color: rgba(156,59,46,0.35); }
 
-  .card-meta{ font-size: 13px; color: var(--ink-soft); line-height:1.6; }
-  .card-meta .row{ display:flex; justify-content:space-between; gap: 8px; border-top: 1px solid var(--line); padding-top: 5px; }
+  .card-meta{ font-size: 12.5px; color: var(--ink-soft); line-height:1.4; }
+  .card-meta .row{ display:flex; justify-content:space-between; gap: 8px; border-top: 1px solid var(--line); padding-top: 3px; margin-top: 3px; }
   .card-meta .row:first-child{ border-top:none; padding-top:0; }
   .card-meta .row span:last-child{ text-align:right; color: var(--ink); font-weight:500; }
 
@@ -348,14 +349,14 @@
   .badges-row{ display:flex; gap:6px; flex-wrap:wrap; }
 
   /* ---------- Copertina (card + dettaglio) ---------- */
-  .cover{ position:relative; width:100%; aspect-ratio: 16 / 9; background: var(--paper-dim); overflow:hidden; flex-shrink:0; }
-  .cover img{ display:block; width:100%; height:100%; object-fit:cover; }
+  .cover{ position:relative; width:100%; background: var(--paper-dim); overflow:hidden; flex-shrink:0; }
+  .cover img{ position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover; }
   .cover-ph{
-    width:100%; height:100%; display:flex; align-items:center; justify-content:center;
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
     background: repeating-linear-gradient(45deg, var(--paper-dim), var(--paper-dim) 10px, #D6CAA2 10px, #D6CAA2 20px);
     color: var(--ink-soft);
   }
-  .cover-ph i{ font-size: 44px; opacity:.6; }
+  .cover-ph i{ font-size: 28px; opacity:.6; }
   .cover-badges{ position:absolute; left:8px; bottom:8px; right:8px; display:flex; flex-wrap:wrap; gap:5px; }
   /* Badge sopra la foto: sfondo opaco (colore carta + tinta della categoria) e ombra,
      così testo e colori restano leggibili su qualsiasi immagine. */
@@ -369,7 +370,15 @@
   .cover-badges .badge.solo-collezione{ background: linear-gradient(rgba(122,76,107,0.14),rgba(122,76,107,0.14)), var(--paper-hi); }
   .cover-badges .badge.prenotato{ background: linear-gradient(rgba(82,101,74,0.16),rgba(82,101,74,0.16)), var(--paper-hi); }
   .cover-badges .badge.abbandonato{ background: linear-gradient(rgba(156,59,46,0.14),rgba(156,59,46,0.14)), var(--paper-hi); }
-  .dialog > .cover{ aspect-ratio: 16 / 9; max-height: 260px; border-radius: var(--radius) var(--radius) 0 0; }
+  /* Card: copertina verticale a sinistra, a tutta altezza, con testo a destra */
+  .card > .cover{ width:88px; align-self:stretch; border-right:1px solid var(--line); }
+  .card .cover-badges{ left:5px; right:5px; bottom:5px; flex-direction:column; align-items:flex-start; gap:3px; }
+  .card .cover-badges .badge{ max-width:100%; white-space:nowrap; font-size:10px; line-height:1.25; padding:2px 6px; border-radius:8px; }
+  /* Dettaglio: banner con copertina intera su sfondo sfocato */
+  .cover.cover-detail{ height:240px; border-radius: var(--radius) var(--radius) 0 0; }
+  .cover.cover-detail .cover-ph i{ font-size:56px; }
+  .cover img.cover-bg{ inset:-24px; width:calc(100% + 48px); height:calc(100% + 48px); filter: blur(18px) brightness(.8); }
+  .cover img.cover-fg{ object-fit:contain; }
   .dialog > .cover + .dialog-head{ border-radius: 0; }
 
   /* Campo copertina nel form */
@@ -1555,21 +1564,32 @@ const BORDER_CLASS_BY_MODE = {
   'solo-collezione':'b-collezione'
 };
 
-function coverHtml(g, badgesHtml){
-  const media = g.coverImage
-    ? `<img src="${esc(g.coverImage)}" alt="Copertina di ${esc(g.title)}" loading="lazy" decoding="async">`
-    : `<div class="cover-ph" aria-hidden="true"><i class="ti ti-device-gamepad-2"></i></div>`;
-  return `<div class="cover">${media}${badgesHtml ? `<div class="cover-badges">${badgesHtml}</div>` : ''}</div>`;
+function coverHtml(g, badgesHtml, detail){
+  const src = esc(g.coverImage);
+  const alt = 'Copertina di ' + esc(g.title);
+  const media = !g.coverImage
+    ? `<div class="cover-ph" aria-hidden="true"><i class="ti ti-device-gamepad-2"></i></div>`
+    : detail
+      ? `<img class="cover-bg" src="${src}" alt="" aria-hidden="true"><img class="cover-fg" src="${src}" alt="${alt}" decoding="async">`
+      : `<img src="${src}" alt="${alt}" loading="lazy" decoding="async">`;
+  return `<div class="cover${detail ? ' cover-detail' : ''}">${media}${badgesHtml ? `<div class="cover-badges">${badgesHtml}</div>` : ''}</div>`;
 }
 
 function cardTemplate(g){
+  // Badge della card: etichette corte (niente a-capo) e un solo badge di stato.
+  // "Abbandonato" sostituisce "Finito"; "Collezione" sostituisce "Solo in collezione".
+  // Il dettaglio mostra invece le etichette complete.
   const badges = [];
-  const sl = statusLabel(g);
-  if(sl) badges.push(`<span class="badge ${statusClass(g)}">${sl}</span>`);
   if(isFutureRelease(g)) badges.push(`<span class="badge in-uscita">In uscita</span>`);
+  else if(g.isInfinite) badges.push(`<span class="badge infinito">Infinito</span>`);
+  else if(g.status === 'finito') badges.push(g.abandoned
+    ? `<span class="badge abbandonato">Abbandonato</span>`
+    : `<span class="badge finito">Finito</span>`);
+  else if(g.status === 'in-corso') badges.push(`<span class="badge in-corso">In corso</span>`);
+  else if(g.status === 'da-giocare') badges.push(`<span class="badge da-giocare">Da giocare</span>`);
+  else if(g.status === 'solo-collezione') badges.push(`<span class="badge solo-collezione">Collezione</span>`);
   if(g.wantToBuy) badges.push(`<span class="badge comprare">Da comprare</span>`);
   if(isFutureRelease(g) && g.preorder) badges.push(`<span class="badge prenotato">Prenotato</span>`);
-  if(g.status === 'finito' && g.abandoned) badges.push(`<span class="badge abbandonato">Abbandonato</span>`);
 
   const mode = cardMode(g);
   const borderClass = BORDER_CLASS_BY_MODE[mode] || 'b-da-giocare';
@@ -1619,8 +1639,7 @@ function cardTemplate(g){
     rows.push(`<div class="row"><span>Genere</span><span>${esc((g.genres||[]).join(', ')) || '—'}</span></div>`);
     rows.push(`<div class="row"><span>Uscita</span><span>${formatDate(g.releaseDate)}</span></div>`);
     rows.push(`<div class="row"><span>Periodo</span><span>${formatDate(g.play && g.play.startDate)} – ${formatDate(g.play && g.play.endDate)}</span></div>`);
-    rows.push(`<div class="row"><span>Ore</span><span>${(g.play && g.play.hours) ? g.play.hours + ' h' : '—'}</span></div>`);
-    rows.push(`<div class="row"><span>Voto</span><span class="stars">${starString(g.play && g.play.rating)}</span></div>`);
+    rows.push(`<div class="row"><span>Ore: <b style="color:var(--ink);font-weight:500;">${(g.play && g.play.hours) ? g.play.hours + ' h' : '—'}</b></span><span class="stars">${(g.play && g.play.rating) ? starString(g.play.rating) : '<span class="off">—</span>'}</span></div>`);
 
   } else { // infinito (o fallback)
     const playedLine = g.play && g.play.platform
@@ -1628,8 +1647,7 @@ function cardTemplate(g){
       : '—';
     rows.push(`<div class="row"><span>Giocato su</span><span>${playedLine}</span></div>`);
     rows.push(`<div class="row"><span>Genere</span><span>${esc((g.genres||[]).join(', ')) || '—'}</span></div>`);
-    rows.push(`<div class="row"><span>Ore</span><span>${(g.play && g.play.hours) ? g.play.hours + ' h' : '—'}</span></div>`);
-    rows.push(`<div class="row"><span>Voto</span><span class="stars">${starString(g.play && g.play.rating)}</span></div>`);
+    rows.push(`<div class="row"><span>Ore: <b style="color:var(--ink);font-weight:500;">${(g.play && g.play.hours) ? g.play.hours + ' h' : '—'}</b></span><span class="stars">${(g.play && g.play.rating) ? starString(g.play.rating) : '<span class="off">—</span>'}</span></div>`);
   }
 
   return `
@@ -1724,7 +1742,7 @@ function openDetail(id){
   if(g.status === 'finito' && g.abandoned) badges.push(`<span class="badge abbandonato">Abbandonato</span>`);
 
   dlg.innerHTML = `
-    ${coverHtml(g, badges.join(''))}
+    ${coverHtml(g, badges.join(''), true)}
     <div class="dialog-head">
       <h2>${esc(g.title)}</h2>
       <button data-action="close">&times;</button>
