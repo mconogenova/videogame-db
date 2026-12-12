@@ -381,6 +381,19 @@
   .cover img.cover-bg{ inset:-24px; width:calc(100% + 48px); height:calc(100% + 48px); filter: blur(18px) brightness(.8); }
   .cover img.cover-fg{ object-fit:contain; }
   .dialog > .cover + .dialog-head{ border-radius: 0; }
+  /* Dettaglio: copertina verticale a sinistra, titolo e dati principali a destra */
+  .detail-hero{ display:flex; gap:18px; padding:18px 20px; background:var(--wood); color:var(--paper-hi); border-bottom:3px solid var(--brass); border-radius: var(--radius) var(--radius) 0 0; }
+  .hero-cover{ position:relative; width:150px; aspect-ratio:3 / 4; flex-shrink:0; align-self:flex-start; border:1px solid rgba(245,239,220,0.35); border-radius:4px; overflow:hidden; box-shadow:3px 3px 0 rgba(0,0,0,0.3); }
+  .hero-cover .cover{ position:absolute; inset:0; }
+  .hero-info{ flex:1; min-width:0; display:flex; flex-direction:column; gap:12px; }
+  .hero-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+  .hero-top h2{ font-family:var(--serif); font-size:22px; line-height:1.2; margin:0; }
+  .hero-top button{ background:none; border:none; color:var(--brass-dim); font-size:24px; cursor:pointer; line-height:1; padding:0; }
+  .detail-hero .cover-badges{ position:static; }
+  .hero-meta{ display:grid; grid-template-columns:auto 1fr; gap:5px 14px; font-size:13.5px; }
+  .hero-meta span:nth-child(odd){ color:var(--brass-dim); }
+  .hero-meta span:nth-child(even){ font-weight:500; }
+  @media (max-width: 560px){ .detail-hero{ gap:12px; padding:14px; } .hero-cover{ width:104px; } .hero-top h2{ font-size:18px; } }
 
   /* Campo copertina nel form */
   .cover-edit{ display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
@@ -1743,19 +1756,23 @@ function openDetail(id){
   if(g.status === 'finito' && g.abandoned) badges.push(`<span class="badge abbandonato">Abbandonato</span>`);
 
   dlg.innerHTML = `
-    ${coverHtml(g, badges.join(''), true)}
-    <div class="dialog-head">
-      <h2>${esc(g.title)}</h2>
-      <button data-action="close">&times;</button>
+    <div class="detail-hero">
+      <div class="hero-cover">${coverHtml(g, '')}</div>
+      <div class="hero-info">
+        <div class="hero-top">
+          <h2>${esc(g.title)}</h2>
+          <button data-action="close" aria-label="Chiudi">&times;</button>
+        </div>
+        ${badges.length ? `<div class="cover-badges">${badges.join('')}</div>` : ''}
+        <div class="hero-meta">
+          <span>Genere</span><span>${esc((g.genres||[]).join(', '))||'—'}</span>
+          <span>Uscita</span><span>${esc(g.releaseDate)||'—'}</span>
+          ${!isFutureRelease(g) && (g.releasePlatforms||[]).length ? `<span>Disponibile su</span><span>${esc(g.releasePlatforms.join(', '))}</span>` : ''}
+          <span>Tipo</span><span>${g.isInfinite ? 'Infinito (senza fine)' : 'Con una fine'}</span>
+        </div>
+      </div>
     </div>
     <div class="dialog-body">
-      <div class="detail-section">
-        <h4>Informazioni generali</h4>
-        <div class="detail-row"><span>Genere</span><span>${esc((g.genres||[]).join(', '))||'—'}</span></div>
-        <div class="detail-row"><span>Data di uscita</span><span>${esc(g.releaseDate)||'—'}</span></div>
-        ${!isFutureRelease(g) && (g.releasePlatforms||[]).length ? `<div class="detail-row"><span>Piattaforme disponibili</span><span>${esc(g.releasePlatforms.join(', '))}</span></div>` : ''}
-        <div class="detail-row"><span>Tipo</span><span>${g.isInfinite ? 'Infinito / senza fine (roguelike, live-service…)' : 'Con una fine'}</span></div>
-      </div>
 
       <div class="detail-section">
         <h4>Informazioni di gioco</h4>
