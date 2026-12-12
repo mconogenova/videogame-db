@@ -246,7 +246,7 @@
   main{ flex:1; padding: 22px 24px 60px; }
   .grid{
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
     gap: 20px;
   }
 
@@ -356,7 +356,7 @@
     background: repeating-linear-gradient(45deg, var(--paper-dim), var(--paper-dim) 10px, #D6CAA2 10px, #D6CAA2 20px);
     color: var(--ink-soft);
   }
-  .cover-ph i{ font-size: 28px; opacity:.6; }
+  .cover-ph i{ font-size: 40px; opacity:.6; }
   .cover-badges{ position:absolute; left:8px; bottom:8px; right:8px; display:flex; flex-wrap:wrap; gap:5px; }
   /* Badge sopra la foto: sfondo opaco (colore carta + tinta della categoria) e ombra,
      così testo e colori restano leggibili su qualsiasi immagine. */
@@ -371,9 +371,10 @@
   .cover-badges .badge.prenotato{ background: linear-gradient(rgba(82,101,74,0.16),rgba(82,101,74,0.16)), var(--paper-hi); }
   .cover-badges .badge.abbandonato{ background: linear-gradient(rgba(156,59,46,0.14),rgba(156,59,46,0.14)), var(--paper-hi); }
   /* Card: copertina verticale a sinistra, a tutta altezza, con testo a destra */
-  .card > .cover{ width:88px; align-self:stretch; border-right:1px solid var(--line); }
-  .card .cover-badges{ left:5px; right:5px; bottom:5px; flex-direction:column; align-items:flex-start; gap:3px; }
-  .card .cover-badges .badge{ max-width:100%; white-space:nowrap; font-size:10px; line-height:1.25; padding:2px 6px; border-radius:8px; }
+  .card > .cover{ width:128px; min-height:171px; align-self:stretch; border-right:1px solid var(--line); }
+  .card .cover-badges{ left:5px; right:5px; bottom:5px; flex-direction:column; align-items:flex-start; gap:4px; }
+  @media (max-width: 560px){ .card > .cover{ width:112px; min-height:150px; } }
+  .card .cover-badges .badge{ max-width:100%; white-space:nowrap; font-size:11px; line-height:1.25; padding:2px 6px; border-radius:8px; }
   /* Dettaglio: banner con copertina intera su sfondo sfocato */
   .cover.cover-detail{ height:240px; border-radius: var(--radius) var(--radius) 0 0; }
   .cover.cover-detail .cover-ph i{ font-size:56px; }
