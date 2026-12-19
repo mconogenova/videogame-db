@@ -571,136 +571,125 @@
     .field-row{ flex-direction: column; }
   }
 
-  /* ===================== v2 ===================== */
-  /* 1) Header compatto, statistiche su una riga, tab sticky, menu account, FAB */
-  header.top{ padding:10px 16px 8px; align-items:center; flex-wrap:nowrap; gap:12px; border-bottom-width:2px; position:relative; z-index:50; }
-  header.top .brand{ display:flex; align-items:baseline; gap:8px; }
-  header.top .brand .logo-main{ font-size:26px; }
-  header.top .brand .logo-sub{ font-size:10px; letter-spacing:3px; margin:0; text-align:left; color:var(--brass-dim); }
-  header.top .actions{ display:flex; gap:8px; align-items:center; position:relative; }
-  header.top .primary{ padding:7px 14px; font-size:13.5px; }
-  .acct-btn{
-    background:transparent; border:1px solid rgba(245,239,220,0.35); color:var(--paper-hi);
-    width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center;
-    font-size:20px; cursor:pointer; padding:0;
-  }
-  .acct-btn:hover{ background:rgba(245,239,220,0.12); }
-  .acct-menu{
-    position:absolute; right:0; top:calc(100% + 8px); background:var(--paper-hi); border:1px solid var(--ink);
-    border-radius:8px; box-shadow:var(--shadow-flat); min-width:180px; padding:6px; display:none; z-index:60;
-  }
-  .acct-menu.open{ display:block; }
-  .acct-menu .acct-mail{ font-size:12px; color:var(--ink-soft); padding:6px 8px 8px; border-bottom:1px solid var(--line); margin-bottom:4px; word-break:break-all; }
-  .acct-menu button{
-    width:100%; text-align:left; background:none; border:none; padding:9px 8px; font-size:14px; font-weight:600;
-    color:var(--stamp); border-radius:5px; cursor:pointer; display:flex; gap:8px; align-items:center; font-family:var(--sans);
-  }
-  .acct-menu button:hover{ background:rgba(156,59,46,0.08); }
-
-  .stats{ padding:0 8px; scrollbar-width:none; }
-  .stats::-webkit-scrollbar{ display:none; }
-  .stat{ display:flex; align-items:baseline; gap:6px; padding:7px 12px; min-width:auto; white-space:nowrap; flex-shrink:0; }
-  .stat .n{ font-size:14px; }
-  .stat .l{ font-size:11.5px; margin:0; }
-
-  .tabrow{
-    position:sticky; top:0; z-index:30; display:flex; gap:4px; background:var(--wood);
-    padding:8px 16px 0; overflow-x:auto; scrollbar-width:none;
-  }
-  .tabrow::-webkit-scrollbar{ display:none; }
-  .tabrow .tabbtn{
-    background:var(--wood-dark); color:var(--brass-dim); border:none; font-family:var(--sans); font-size:14px; font-weight:600;
-    padding:8px 14px 10px; border-radius:var(--radius) var(--radius) 0 0; cursor:pointer; white-space:nowrap; flex-shrink:0;
-  }
-  .tabrow .tabbtn .count{ font-family:var(--mono); font-size:11.5px; opacity:.75; margin-left:6px; }
-  .tabrow .tabbtn.on{ background:var(--paper); color:var(--ink); }
-  .tabrow .tabbtn.on .count{ opacity:.55; }
-  .filterbar .bar{ padding:10px 16px; }
-
+  /* =====================================================================
+     Pulsante "+" flottante (solo mobile)
+     ===================================================================== */
   .fab{
-    display:none; position:fixed; right:16px; bottom:calc(16px + env(safe-area-inset-bottom)); width:56px; height:56px;
-    border-radius:50%; background:var(--stamp); color:var(--paper-hi); border:none; font-size:30px; line-height:1;
-    align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,0.35); cursor:pointer; z-index:40; padding:0;
+    display:none; position:fixed; right:16px; bottom:calc(16px + env(safe-area-inset-bottom));
+    width:56px; height:56px; border-radius:16px; z-index:50;
+    background: var(--stamp); color: var(--paper-hi);
+    border:1px solid rgba(0,0,0,0.3); box-shadow: var(--shadow-flat);
+    font-size:28px; align-items:center; justify-content:center; cursor:pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
   }
-  .fab:active{ transform:scale(0.95); }
-  @media (max-width: 700px){
+  .fab:active{ transform: translate(3px,3px); box-shadow: 1px 1px 0 rgba(43,36,32,0.25); }
+  @media (max-width: 720px){
     .fab{ display:flex; }
-    header.top #btn-add{ display:none; }
-    main{ padding-bottom:90px; }
+    /* spazio in fondo, così il pulsante non copre l'ultima card né "Carica altri" */
+    main{ padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   }
 
-  /* 2) Form rapido */
-  #form-dialog .dialog-head button{ background:none; border:none; color:var(--brass-dim); font-size:26px; cursor:pointer; line-height:1; padding:0 2px; }
-  .q-label{ font-size:12px; font-weight:600; color:var(--ink-soft); margin:16px 0 6px; letter-spacing:.04em; text-transform:uppercase; }
-  .q-tiles{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  .q-tile{
-    background:transparent; color:var(--ink); border:2px solid rgba(43,36,32,0.3); border-radius:10px;
-    padding:14px 8px; font-size:14.5px; font-weight:600; cursor:pointer; font-family:var(--sans);
+  /* =====================================================================
+     Dettaglio gioco: pannello dal basso (mobile) / pannello laterale (desktop)
+     ===================================================================== */
+  #overlay-detail{ padding:0; overflow:hidden; background: rgba(43,36,32,0.5); overscroll-behavior:contain; }
+  #overlay-detail:not(.hidden){ animation: sheetFade .2s ease both; }
+  #detail-dialog{
+    margin:0; width:100%; max-width:none; position:relative; overflow:hidden;
+    display:flex; flex-direction:column;
+    border:1px solid var(--ink); box-shadow:none;
+    transition: max-height .28s cubic-bezier(.2,.8,.2,1), transform .25s ease;
   }
-  .q-tile.on{ border-color:var(--stamp); background:var(--paper); }
-  .q-chips{ display:flex; gap:6px; flex-wrap:wrap; }
-  .q-chip{
-    background:transparent; color:var(--ink); border:1px solid var(--border-strong); border-radius:6px;
-    padding:9px 14px; font-size:13.5px; cursor:pointer; font-family:var(--sans);
-  }
-  .q-chip.on{ background:var(--stamp); border-color:var(--stamp); color:var(--paper-hi); }
-  .q-rate{ display:flex; align-items:center; gap:2px; }
-  .q-rate button{ background:none; border:none; padding:4px; cursor:pointer; line-height:1; font-size:30px; color:rgba(43,36,32,0.25); }
-  .q-rate button.flame{ font-size:26px; }
-  .q-rate button.on{ color:var(--brass); }
-  .q-rate .q-rate-label{ font-size:12.5px; color:var(--ink-soft); margin-left:8px; }
-  .q-more{ margin:18px 0 8px; background:none; border:none; color:var(--ink-soft); text-decoration:underline; font-size:14px; cursor:pointer; font-family:var(--sans); padding:6px 0; }
-  .q-pick{ display:flex; align-items:center; gap:10px; background:var(--paper); border-radius:8px; padding:8px 10px; margin-top:10px; }
-  .q-pick .thumb{ width:36px; height:48px; border-radius:3px; overflow:hidden; background:var(--brass); color:var(--paper-hi); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
-  .q-pick .thumb img{ width:100%; height:100%; object-fit:cover; display:block; }
-  .q-pick .meta{ flex:1; min-width:0; font-size:12.5px; color:var(--ink-soft); }
-  .q-pick .meta b{ display:block; font-size:14px; color:var(--ink); font-weight:600; }
-  .q-pick i.ok{ font-size:20px; color:var(--green); }
-  @media (max-width: 560px){
-    #overlay-form{ padding:0; align-items:stretch; }
-    #form-dialog{ margin:0; border-radius:0; border:none; max-width:none; height:100dvh; display:flex; flex-direction:column; box-shadow:none; }
-    #form-dialog .dialog-head{ border-radius:0; }
-    #form-dialog .dialog-body{ flex:1; max-height:none; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; }
-    #form-dialog .dialog-foot{ padding-bottom:calc(16px + env(safe-area-inset-bottom)); }
-  }
+  @keyframes sheetFade{ from{ opacity:0; } to{ opacity:1; } }
+  @keyframes sheetUp{ from{ transform: translateY(100%); } to{ transform: translateY(0); } }
+  @keyframes panelIn{ from{ transform: translateX(100%); } to{ transform: translateX(0); } }
 
-  /* 3) Dettaglio: riquadri in evidenza */
-  .stat-tiles{ display:grid; grid-template-columns:repeat(auto-fit, minmax(90px, 1fr)); gap:8px; margin-bottom:14px; }
-  .stat-tile{ background:var(--paper-dim); border-radius:8px; padding:10px 6px; text-align:center; }
-  .stat-tile .v{ display:block; font-size:18px; font-weight:600; color:var(--ink); }
-  .stat-tile .v.gold{ color:var(--brass); }
-  .stat-tile .k{ display:block; font-size:12px; color:var(--ink-soft); margin-top:2px; }
-  .hype-label{ margin-left:6px; font-size:12.5px; color:var(--brass); }
-
-  /* 4) Dettaglio: pannello dal basso (mobile) / laterale (desktop) */
-  #detail-dialog{ display:flex; flex-direction:column; overflow:hidden; }
-  #detail-dialog .detail-hero{ flex:none; }
-  #detail-dialog .dialog-body{ flex:1; min-height:0; max-height:none; overflow-y:auto; -webkit-overflow-scrolling:touch; }
-  #detail-dialog .dialog-foot{ flex:none; }
-  .sheet-handle{ display:none; flex:none; background:var(--wood); padding:10px 0 2px; touch-action:none; cursor:grab; justify-content:center; }
-  .sheet-handle span{ display:block; width:40px; height:5px; border-radius:3px; background:var(--brass-dim); opacity:.7; }
-  @keyframes sheetUp{ from{ transform:translateY(100%); } to{ transform:translateY(0); } }
-  @keyframes paneIn{ from{ transform:translateX(100%); } to{ transform:translateX(0); } }
-  @media (max-width: 700px){
-    #overlay-detail{ align-items:flex-end; padding:0; }
+  /* Mobile: si apre a mezza altezza, si trascina per espandere o chiudere */
+  @media (max-width: 720px){
+    #overlay-detail{ align-items:flex-end; }
     #detail-dialog{
-      margin:0; max-width:none; width:100%; height:62dvh; border-radius:16px 16px 0 0; border-bottom:none;
-      animation:sheetUp .25s ease-out; transition:height .2s ease; box-shadow:0 -6px 24px rgba(0,0,0,0.3);
+      border-radius: 18px 18px 0 0; border-bottom:none;
+      animation: sheetUp .3s cubic-bezier(.2,.8,.2,1) both;
     }
-    #detail-dialog.expanded{ height:92dvh; }
-    #detail-dialog .detail-hero{ border-radius:0; padding-top:8px; }
-    #detail-dialog .hero-cover{ width:84px; }
-    #detail-dialog .dialog-foot{ padding-bottom:calc(16px + env(safe-area-inset-bottom)); }
-    .sheet-handle{ display:flex; }
+    #detail-dialog.is-half{ max-height:56vh; }
+    #detail-dialog.is-full{ max-height:94vh; }
+    @supports (height: 1dvh){
+      #detail-dialog.is-half{ max-height:56dvh; }
+      #detail-dialog.is-full{ max-height:94dvh; }
+    }
   }
-  @media (min-width: 701px){
-    #overlay-detail{ justify-content:flex-end; align-items:stretch; padding:0; }
+  /* Desktop: pannello laterale a destra, la lista resta visibile a sinistra */
+  @media (min-width: 721px){
+    #overlay-detail{ align-items:stretch; justify-content:flex-end; background: rgba(43,36,32,0.28); }
     #detail-dialog{
-      margin:0; width:440px; max-width:100%; height:100vh; border-radius:0; border-top:none; border-bottom:none; border-right:none;
-      animation:paneIn .22s ease-out; box-shadow:-6px 0 24px rgba(0,0,0,0.3);
+      width:min(460px, 100%); height:100%; max-height:none; border-radius:0; border-width:0 0 0 1px;
+      box-shadow: -6px 0 0 rgba(0,0,0,0.12);
+      animation: panelIn .28s cubic-bezier(.2,.8,.2,1) both;
     }
-    #detail-dialog .detail-hero{ border-radius:0; }
+    .sheet-handle{ display:none !important; }
+    .sheet-hint{ display:none !important; }
+    .sheet-grab{ cursor:default !important; touch-action:auto !important; }
+    .sheet-head{ padding-top:20px !important; }
+    .sheet-cover{ width:84px !important; }
   }
+  @media (prefers-reduced-motion: reduce){
+    #overlay-detail:not(.hidden), #detail-dialog{ animation:none !important; transition:none !important; }
+  }
+
+  .sheet-grab{ flex-shrink:0; touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none; }
+  .sheet-handle{ display:flex; justify-content:center; padding:12px 0 4px; cursor:pointer; }
+  .sheet-handle::before{ content:""; width:42px; height:5px; border-radius:3px; background: var(--ink-soft); opacity:.45; }
+  .sheet-head{ display:flex; gap:14px; align-items:flex-start; padding:8px 14px 14px 18px; }
+  .sheet-cover{
+    position:relative; width:58px; aspect-ratio:3 / 4; flex-shrink:0;
+    border:1px solid var(--wood); border-radius:4px; overflow:hidden;
+  }
+  .sheet-cover .cover{ position:absolute; inset:0; height:100%; }
+  .sheet-cover .cover-ph i{ font-size:22px; }
+  .sheet-title{ flex:1; min-width:0; display:flex; flex-direction:column; gap:7px; padding-top:2px; }
+  .sheet-title h2{ font-family: var(--serif); font-size:23px; line-height:1.15; margin:0; overflow-wrap:anywhere; }
+  .sheet-badges{ display:flex; flex-wrap:wrap; gap:6px; }
+  .sheet-meta{ font-size:12.5px; color: var(--ink-soft); line-height:1.4; }
+  .sheet-actions{ display:flex; gap:0; flex-shrink:0; }
+  .icon-btn{
+    width:38px; height:38px; display:flex; align-items:center; justify-content:center;
+    background:none; border:none; border-radius:10px; color: var(--ink);
+    font-size:21px; cursor:pointer; padding:0;
+  }
+  .icon-btn:hover{ background: rgba(43,36,32,0.08); }
+  .sheet-menu-wrap{ position:relative; }
+  .sheet-menu{
+    position:absolute; right:0; top:42px; z-index:5; min-width:168px; padding:4px;
+    background: var(--paper-hi); border:1px solid var(--ink); border-radius:10px; box-shadow: var(--shadow-flat-sm);
+  }
+  .sheet-menu.hidden{ display:none; }
+  .sheet-menu button{
+    display:flex; align-items:center; gap:9px; width:100%; text-align:left;
+    background:none; border:none; border-radius:7px; padding:11px 12px; cursor:pointer;
+    font-family: var(--sans); font-size:14px; font-weight:600; color: var(--ink);
+  }
+  .sheet-menu button:hover{ background: rgba(43,36,32,0.07); }
+  .sheet-menu .danger-item{ color: var(--stamp); }
+
+  .sheet-body{
+    flex:1 1 auto; min-height:72px; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
+    padding: 0 18px calc(24px + env(safe-area-inset-bottom));
+  }
+  .sheet-tiles{ display:grid; gap:8px; margin-bottom:14px; }
+  .sheet-tiles .tile{ background: var(--paper); border-radius:10px; padding:11px 6px 9px; text-align:center; min-width:0; }
+  .sheet-tiles .tile b{ display:block; font-size:19px; font-weight:700; line-height:1.2; color: var(--ink); }
+  .sheet-tiles .tile b.brass{ color: var(--brass); }
+  .sheet-tiles .tile span{ display:block; font-size:12.5px; color: var(--ink-soft); margin-top:1px; }
+  .sheet-body .review-text{ margin:0 0 14px; }
+  .sheet-hint{
+    display:none; width:100%; background:none; border:none; padding:6px 0 12px; cursor:pointer;
+    font-family: var(--sans); font-size:13.5px; color: var(--ink-soft); text-align:center;
+  }
+  #detail-dialog.is-half.has-more .sheet-hint{ display:block; }
+  .sheet-sections{ border-top:1px solid var(--line); padding-top:16px; }
+  .sheet-sections .detail-section:last-child{ margin-bottom:0; }
+  .sheet-body .plain-text{ font-size:13.5px; line-height:1.5; margin:0; white-space:pre-wrap; }
+  .hype-label{ color: var(--brass); font-weight:600; margin-left:7px; }
 </style>
 </head>
 <body>
@@ -709,23 +698,18 @@
   <header class="top">
     <div class="brand">
       <div class="logo-main">Videogame</div>
-      <div class="logo-sub">DB</div>
+      <div class="logo-sub">DATABASE</div>
     </div>
-    <div class="actions">
+    <div style="display:flex; gap:8px; align-items:center;">
       <button class="primary" id="btn-add">+ Aggiungi gioco</button>
-      <button class="acct-btn" id="btn-account" type="button" aria-label="Account" aria-haspopup="true" aria-expanded="false"><i class="ti ti-user-circle" aria-hidden="true"></i></button>
-      <div class="acct-menu" id="acct-menu" role="menu">
-        <div class="acct-mail" id="acct-mail"></div>
-        <button id="btn-logout" type="button" role="menuitem"><i class="ti ti-logout" aria-hidden="true"></i>Esci</button>
-      </div>
+      <button class="secondary" id="btn-logout" title="Esci dall'account">Esci</button>
     </div>
   </header>
 
   <div class="stats" id="stats"></div>
 
-  <div class="tabrow" id="tabs"></div>
-
   <div class="filterbar">
+    <div class="tabrow" id="tabs"></div>
     <div class="bar">
       <div class="row1">
         <div class="searchwrap">
@@ -748,7 +732,9 @@
     <div class="grid" id="grid"></div>
     <div class="load-more-wrap hidden" id="load-more-wrap"></div>
   </main>
-  <button class="fab" id="btn-fab" type="button" aria-label="Aggiungi gioco">+</button>
+
+  <!-- Pulsante flottante per aggiungere un gioco (solo mobile) -->
+  <button class="fab" id="fab-add" type="button" aria-label="Aggiungi gioco"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 </div>
 
 <!-- Detail overlay -->
@@ -1862,140 +1848,271 @@ function renderGrid(){
 }
 
 /* ============ Detail dialog ============ */
+/* ---- Helper del dettaglio ---- */
+const SHEET_MQ = window.matchMedia('(max-width: 720px)');
+function isSheetMode(){ return SHEET_MQ.matches; }
+function eur(n){ return '€' + Number(n).toLocaleString('it-IT', { minimumFractionDigits:2, maximumFractionDigits:2 }); }
+// Le date sono stringhe ISO "AAAA-MM-GG": le leggiamo in UTC per non slittare di giorno.
+function validIso(s){ return !!s && !isNaN(new Date(s).getTime()); }
+function fmtDay(iso, withYear){
+  if(!validIso(iso)) return '';
+  const o = { day:'numeric', month:'short', timeZone:'UTC' };
+  if(withYear) o.year = 'numeric';
+  return new Date(iso).toLocaleDateString('it-IT', o);
+}
+function fmtRange(a, b){
+  if(!validIso(a)) return validIso(b) ? 'fino al ' + fmtDay(b, true) : '';
+  if(!validIso(b)) return 'dal ' + fmtDay(a, true);
+  const da = new Date(a), db = new Date(b);
+  const sameYear = da.getUTCFullYear() === db.getUTCFullYear();
+  if(sameYear && da.getUTCMonth() === db.getUTCMonth()) return da.getUTCDate() + ' – ' + fmtDay(b, true);
+  if(sameYear) return fmtDay(a, false) + ' – ' + fmtDay(b, true);
+  return fmtDay(a, true) + ' – ' + fmtDay(b, true);
+}
+function daysInclusive(a, b){ return Math.round((new Date(b) - new Date(a)) / 86400000) + 1; }
+const SVG_ATTR = 'viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+const ICONS = {
+  dots:   `<svg ${SVG_ATTR} stroke="none" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>`,
+  x:      `<svg ${SVG_ATTR}><path d="M6 6l12 12M18 6L6 18"/></svg>`,
+  pencil: `<svg ${SVG_ATTR} width="18" height="18"><path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4"/></svg>`,
+  trash:  `<svg ${SVG_ATTR} width="18" height="18"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>`,
+  up:     `<svg ${SVG_ATTR} width="16" height="16" style="vertical-align:-3px;"><path d="M6 15l6-6 6 6"/></svg>`
+};
+function detailSection(title, inner){ return `<div class="detail-section"><h4>${title}</h4>${inner}</div>`; }
+function detailRow(label, valueHtml){ return `<div class="detail-row"><span>${label}</span><span>${valueHtml}</span></div>`; }
+function hypeValue(h){ return flameString(h) + `<span class="hype-label">${esc(HYPE_LABELS[h] || '')}</span>`; }
+
+/* ============ Detail dialog ============ */
+// Mobile: pannello dal basso (mezza altezza, si trascina per espandere/chiudere).
+// Desktop: pannello laterale a destra. Si mostra solo ciò che c'è: niente
+// sezioni piene di trattini, ore e voto in evidenza in alto.
 function openDetail(id){
   const g = state.games.find(x=>x.id===id);
   if(!g) return;
   const dlg = document.getElementById('detail-dialog');
-  const play = g.play || {};
-  const future = isFutureRelease(g);
-  const hours = Number(play.hours) || 0;
-  const rating = Number(play.rating) || 0;
+  const p = g.play || {};
+  const hours = Number(p.hours) || 0;
+  const rating = Number(p.rating) || 0;
+  const hype = Number(g.hype) || 0;
+  const wishPrice = g.wantToBuy && Number(g.wishlistPrice) > 0 ? Number(g.wishlistPrice) : 0;
+  const hasRange = validIso(p.startDate) && validIso(p.endDate) && p.endDate >= p.startDate;
 
-  // ---- Riquadri in evidenza (solo ciò che c'è) ----
+  // --- Riquadri in evidenza (solo quelli con un dato) ---
   const tiles = [];
-  if(hours > 0) tiles.push({ v: (Math.round(hours*100)/100) + ' h', k:'giocate' });
-  if(rating > 0) tiles.push({ v: rating + '/10', k:'voto', gold:true });
-  if(g.wantToBuy && g.wishlistPrice) tiles.push({ v:'€' + Number(g.wishlistPrice).toFixed(2), k:'target' });
-  if(future && g.preorderPrice != null && g.preorderPrice !== '') tiles.push({ v:'€' + Number(g.preorderPrice).toFixed(2), k: g.preorder ? 'prenotazione' : 'previsto' });
-  if(tiles.length < 3 && play.startDate && play.endDate){
-    const days = Math.round((new Date(play.endDate) - new Date(play.startDate)) / 86400000) + 1; // estremi inclusi
-    if(!isNaN(days) && days >= 0) tiles.push({ v: days + (days === 1 ? ' giorno' : ' giorni'), k: formatDate(play.startDate) + ' – ' + formatDate(play.endDate) });
+  if(hours > 0) tiles.push({ v: hours + ' h', l: 'giocate' });
+  if(rating > 0) tiles.push({ v: rating + '/10', l: 'voto', cls: 'brass' });
+  let durationInTile = false;
+  if(wishPrice){
+    tiles.push({ v: eur(wishPrice), l: 'target' });
+  } else if(hasRange){
+    const n = daysInclusive(p.startDate, p.endDate);
+    tiles.push({ v: n + (n === 1 ? ' giorno' : ' giorni'), l: fmtRange(p.startDate, p.endDate) });
+    durationInTile = true;
   }
-  const tilesHtml = tiles.length ? `<div class="stat-tiles">${tiles.slice(0,3).map(t =>
-    `<div class="stat-tile"><span class="v${t.gold?' gold':''}">${esc(t.v)}</span><span class="k">${esc(t.k)}</span></div>`).join('')}</div>` : '';
+  const tilesHtml = tiles.length
+    ? `<div class="sheet-tiles" style="grid-template-columns:repeat(${tiles.length},1fr);">${tiles.map(t=>`<div class="tile"><b${t.cls?` class="${t.cls}"`:''}>${esc(t.v)}</b><span>${esc(t.l)}</span></div>`).join('')}</div>`
+    : '';
+  const reviewHtml = p.review ? `<p class="review-text">«${esc(p.review)}»</p>` : '';
 
-  const reviewHtml = play.review ? `<p class="review-text" style="margin:0 0 16px;">«${esc(play.review)}»</p>` : '';
-
-  // ---- Sezioni: ognuna compare solo se ha qualcosa da mostrare ----
+  // --- Sezioni: solo se hanno contenuto ---
   const sections = [];
 
   const playRows = [];
-  if(play.platform) playRows.push(['Piattaforma', esc(play.platform)]);
-  if(play.accessType) playRows.push(['Modalità di accesso', esc(accessLabel(play.accessType))]);
-  if(play.startDate || play.endDate){
-    let period;
-    if(play.startDate && play.endDate) period = formatDate(play.startDate) + ' – ' + formatDate(play.endDate);
-    else if(play.startDate) period = 'Dal ' + formatDate(play.startDate) + (g.isInfinite ? ' · gioco infinito' : '');
-    else period = 'Fino al ' + formatDate(play.endDate);
-    playRows.push(['Periodo', period]);
+  if(p.platform) playRows.push(detailRow('Piattaforma', esc(p.platform)));
+  if(accessLabel(p.accessType)) playRows.push(detailRow('Modalità di accesso', esc(accessLabel(p.accessType))));
+  if(!durationInTile){
+    if(validIso(p.startDate)) playRows.push(detailRow('Periodo', esc(fmtRange(p.startDate, g.isInfinite ? '' : p.endDate))));
+    else if(!g.isInfinite && validIso(p.endDate)) playRows.push(detailRow('Fine', esc(fmtDay(p.endDate, true))));
   }
-  if(playRows.length) sections.push(`<div class="detail-section"><h4>Giocato su</h4>${
-    playRows.map(r => `<div class="detail-row"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}</div>`);
+  if(g.isInfinite) playRows.push(detailRow('Fine', 'Gioco infinito, nessuna fine prevista'));
+  if(playRows.length) sections.push(detailSection('Partita', playRows.join('')));
 
   if((g.ownership||[]).length){
-    sections.push(`<div class="detail-section"><h4>Copie possedute</h4>${g.ownership.map(o=>`
+    sections.push(detailSection('Copie possedute', g.ownership.map(o=>`
       <div class="ownership-card">
         <strong>${esc(o.platform||'—')}</strong> — ${esc(o.format==='fisico'?'Fisico':'Digitale')}
         ${o.format==='digitale' && o.store ? ' · ' + esc(o.store) : ''}
         ${o.format==='digitale' && o.drmFree ? ' · <span style="color:var(--sage);font-weight:600;">DRM Free</span>' : ''}
-        ${o.price ? ` · €${Number(o.price).toFixed(2)}` : ''}
-      </div>`).join('')}</div>`);
+        ${o.price ? ' · ' + eur(o.price) : ''}
+      </div>`).join('')));
   }
 
-  if(future){
-    const rows = [
-      ['Prenotato', g.preorder ? 'Sì' : 'No'],
-      ['Piattaforme', esc((g.releasePlatforms||[]).join(', ')) || '—']
-    ];
-    sections.push(`<div class="detail-section"><h4>In arrivo</h4>${
-      rows.map(r => `<div class="detail-row"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}</div>`);
+  if(isFutureRelease(g)){
+    const rows = [detailRow('Prenotato', g.preorder ? 'Sì' : 'No')];
+    if(g.preorderPrice != null && g.preorderPrice !== '') rows.push(detailRow('Costo prenotazione / previsto', eur(g.preorderPrice)));
+    if((g.releasePlatforms||[]).length) rows.push(detailRow('Disponibilità / Piattaforma Acquisto', esc(g.releasePlatforms.join(', '))));
+    if(hype > 0) rows.push(detailRow('Hype', hypeValue(hype)));
+    sections.push(detailSection('In arrivo', rows.join('')));
+  } else {
+    if((g.releasePlatforms||[]).length) sections.push(detailSection('Disponibile su', `<p class="plain-text">${esc(g.releasePlatforms.join(', '))}</p>`));
+    if(hype > 0 && g.wantToBuy) sections.push(detailSection('Lista desideri', detailRow('Hype', hypeValue(hype))));
+    else if(hype > 0 && isDaGiocare(g)) sections.push(detailSection('Priorità di gioco', detailRow('Hype', hypeValue(hype))));
   }
 
-  if(g.hype && (future || g.wantToBuy || isDaGiocare(g))){
-    sections.push(`<div class="detail-section"><h4>${isDaGiocare(g) && !g.wantToBuy && !future ? 'Priorità di gioco' : 'Interesse'}</h4>
-      <div class="detail-row"><span>Hype</span><span>${flameString(g.hype)}<span class="hype-label">${esc(HYPE_LABELS[g.hype]||'')}</span></span></div></div>`);
-  }
+  if(g.notes) sections.push(detailSection('Note', `<p class="plain-text">${esc(g.notes)}</p>`));
 
-  if(g.notes) sections.push(`<div class="detail-section"><h4>Note</h4><p style="font-size:13.5px;line-height:1.5;">${esc(g.notes)}</p></div>`);
-
+  // --- Intestazione ---
   const badges = [];
   const sl = statusLabel(g);
   if(sl) badges.push(`<span class="badge ${statusClass(g)}">${sl}</span>`);
   if(g.wantToBuy) badges.push(`<span class="badge comprare">Da comprare</span>`);
   if(g.status === 'finito' && g.abandoned) badges.push(`<span class="badge abbandonato">Abbandonato</span>`);
 
-  dlg.classList.remove('expanded');
+  const metaParts = [];
+  const genres = (g.genres||[]).join(', ');
+  if(genres) metaParts.push(`<span>${esc(genres)}</span>`);
+  if(g.releaseDate) metaParts.push(`<span style="white-space:nowrap;">Uscita ${esc(fmtDay(g.releaseDate, true)) || esc(g.releaseDate)}</span>`);
+
+  dlg.setAttribute('role', 'dialog');
+  dlg.setAttribute('aria-modal', 'true');
+  dlg.setAttribute('aria-label', g.title || 'Dettaglio gioco');
   dlg.innerHTML = `
-    <div class="sheet-handle" aria-label="Trascina per espandere"><span></span></div>
-    <div class="detail-hero">
-      <div class="hero-cover">${coverHtml(g, '')}</div>
-      <div class="hero-info">
-        <div class="hero-top">
+    <div class="sheet-grab" data-grab>
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <div class="sheet-cover">${coverHtml(g, '')}</div>
+        <div class="sheet-title">
           <h2>${esc(g.title)}</h2>
-          <button data-action="close" aria-label="Chiudi">&times;</button>
+          ${badges.length ? `<div class="sheet-badges">${badges.join('')}</div>` : ''}
+          ${metaParts.length ? `<div class="sheet-meta">${metaParts.join(' · ')}</div>` : ''}
         </div>
-        ${badges.length ? `<div class="cover-badges">${badges.join('')}</div>` : ''}
-        <div class="hero-meta">
-          <span>Genere</span><span>${esc((g.genres||[]).join(', '))||'—'}</span>
-          <span>Uscita</span><span>${formatDate(g.releaseDate)}</span>
-          ${!future && (g.releasePlatforms||[]).length ? `<span>Disponibile su</span><span>${esc(g.releasePlatforms.join(', '))}</span>` : ''}
+        <div class="sheet-actions">
+          <div class="sheet-menu-wrap">
+            <button class="icon-btn" type="button" data-action="menu" aria-label="Altre azioni" aria-haspopup="true" aria-expanded="false">${ICONS.dots}</button>
+            <div class="sheet-menu hidden" role="menu">
+              <button type="button" role="menuitem" data-action="edit">${ICONS.pencil}Modifica</button>
+              <button type="button" role="menuitem" class="danger-item" data-action="delete">${ICONS.trash}Elimina</button>
+            </div>
+          </div>
+          <button class="icon-btn" type="button" data-action="close" aria-label="Chiudi">${ICONS.x}</button>
         </div>
       </div>
     </div>
-    <div class="dialog-body">
+    <div class="sheet-body">
       ${tilesHtml}
       ${reviewHtml}
-      ${sections.join('') || (tilesHtml || reviewHtml ? '' : `<p style="font-size:13.5px;color:var(--ink-soft);">Nessun altro dettaglio: premi Modifica per aggiungerne.</p>`)}
-    </div>
-    <div class="dialog-foot">
-      <button class="danger" data-action="delete">Elimina</button>
-      <div style="display:flex; gap:10px;">
-        <button class="secondary" data-action="close">Chiudi</button>
-        <button class="primary" data-action="edit">Modifica</button>
-      </div>
+      ${sections.length ? `<button class="sheet-hint" type="button" data-action="expand">${ICONS.up} Scorri per altri dettagli</button>` : ''}
+      ${sections.length ? `<div class="sheet-sections">${sections.join('')}</div>` : ''}
     </div>
   `;
+
+  // Reset dello stato del pannello (mezza altezza, nessun residuo di trascinamento)
+  dlg.style.cssText = '';
+  dlg.className = 'dialog is-half';
+  const body = dlg.querySelector('.sheet-body');
+
   dlg.querySelectorAll('[data-action="close"]').forEach(b=>b.addEventListener('click', closeDetail));
   dlg.querySelector('[data-action="edit"]').addEventListener('click', ()=>{ closeDetail(); openForm(id); });
   dlg.querySelector('[data-action="delete"]').addEventListener('click', ()=>{ closeDetail(); openConfirm(id); });
-  setupSheetHandle(dlg);
 
+  const menu = dlg.querySelector('.sheet-menu');
+  const menuBtn = dlg.querySelector('[data-action="menu"]');
+  menuBtn.addEventListener('click', ()=>{
+    const open = menu.classList.toggle('hidden') === false;
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  if(!dlg.dataset.bound){
+    dlg.dataset.bound = '1';
+    dlg.addEventListener('click', e=>{ if(!e.target.closest('.sheet-menu-wrap')) closeSheetMenu(); });
+  }
+
+  const expandBtn = dlg.querySelector('[data-action="expand"]');
+  if(expandBtn) expandBtn.addEventListener('click', ()=> setSheetState('full'));
+  // Scorrere il contenuto a mezza altezza espande il pannello
+  body.addEventListener('scroll', ()=>{
+    if(isSheetMode() && dlg.classList.contains('is-half') && body.scrollTop > 4) setSheetState('full');
+  }, { passive:true });
+
+  setupSheetDrag(dlg);
+
+  document.body.style.overflow = 'hidden';
   document.getElementById('overlay-detail').classList.remove('hidden');
+  // Il suggerimento "scorri" compare solo se sotto c'è davvero altro contenuto
+  requestAnimationFrame(()=>{
+    if(body.scrollHeight > body.clientHeight + 2) dlg.classList.add('has-more');
+  });
 }
 
-// Maniglia del pannello dal basso (solo mobile): tap o trascinamento verso
-// l'alto = espandi; verso il basso = riduci, e se già ridotto = chiudi.
-function setupSheetHandle(dlg){
-  const handle = dlg.querySelector('.sheet-handle');
-  if(!handle) return;
-  let startY = null;
-  handle.addEventListener('pointerdown', e=>{
-    startY = e.clientY;
-    try{ handle.setPointerCapture(e.pointerId); }catch(_){}
-  });
-  handle.addEventListener('pointerup', e=>{
-    if(startY == null) return;
-    const d = e.clientY - startY;
-    startY = null;
-    const expanded = dlg.classList.contains('expanded');
-    if(Math.abs(d) < 8){ dlg.classList.toggle('expanded'); }
-    else if(d < -30){ dlg.classList.add('expanded'); }
-    else if(d > 30){ if(expanded) dlg.classList.remove('expanded'); else closeDetail(); }
-  });
-  handle.addEventListener('pointercancel', ()=>{ startY = null; });
+function closeSheetMenu(){
+  const dlg = document.getElementById('detail-dialog');
+  const menu = dlg.querySelector('.sheet-menu');
+  if(menu && !menu.classList.contains('hidden')){
+    menu.classList.add('hidden');
+    const b = dlg.querySelector('[data-action="menu"]');
+    if(b) b.setAttribute('aria-expanded', 'false');
+    return true;
+  }
+  return false;
 }
+function setSheetState(s){
+  const dlg = document.getElementById('detail-dialog');
+  dlg.classList.toggle('is-full', s === 'full');
+  dlg.classList.toggle('is-half', s !== 'full');
+  if(s !== 'full'){ const b = dlg.querySelector('.sheet-body'); if(b) b.scrollTop = 0; }
+}
+function dismissSheet(){
+  const dlg = document.getElementById('detail-dialog');
+  dlg.style.transition = 'transform .22s ease';
+  dlg.style.transform = 'translateY(100%)';
+  setTimeout(()=>{ closeDetail(); dlg.style.cssText = ''; }, 210);
+}
+// Trascinamento dell'intestazione: su = espandi, giù = riduci/chiudi, tap sulla maniglia = alterna.
+function setupSheetDrag(dlg){
+  const grab = dlg.querySelector('[data-grab]');
+  let dragging = false, moved = false, startY = 0, startT = 0, startH = 0, startTarget = null;
 
-function closeDetail(){ document.getElementById('overlay-detail').classList.add('hidden'); }
+  grab.addEventListener('pointerdown', e=>{
+    if(!isSheetMode() || e.target.closest('button')) return;
+    dragging = true; moved = false;
+    startY = e.clientY; startT = performance.now(); startH = dlg.offsetHeight; startTarget = e.target;
+    try{ grab.setPointerCapture(e.pointerId); }catch(_){}
+    dlg.style.transition = 'none';
+  });
+  grab.addEventListener('pointermove', e=>{
+    if(!dragging) return;
+    const dy = e.clientY - startY;
+    if(Math.abs(dy) > 4) moved = true;
+    if(dy >= 0){
+      dlg.style.maxHeight = '';
+      dlg.style.transform = `translateY(${dy}px)`;
+    } else {
+      dlg.style.transform = '';
+      dlg.style.maxHeight = Math.min(window.innerHeight * 0.94, startH - dy) + 'px';
+    }
+  });
+  function release(e, cancelled){
+    if(!dragging) return;
+    dragging = false;
+    const dy = e.clientY - startY;
+    const vy = dy / Math.max(1, performance.now() - startT); // px/ms, positivo = verso il basso
+    const wasFull = dlg.classList.contains('is-full');
+    let action = wasFull ? 'full' : 'half';
+    if(cancelled){
+      action = wasFull ? 'full' : 'half';
+    } else if(!moved){
+      if(startTarget && startTarget.closest('.sheet-handle')) action = wasFull ? 'half' : 'full';
+    } else if(!wasFull){
+      if(dy > 90 || vy > 0.6) action = 'close';
+      else if(dy < -50 || vy < -0.5) action = 'full';
+    } else {
+      if(dy > 240 || vy > 1.1) action = 'close';
+      else if(dy > 70 || vy > 0.4) action = 'half';
+    }
+    if(action === 'close'){ dismissSheet(); return; }
+    dlg.style.transition = '';
+    requestAnimationFrame(()=>{
+      dlg.style.transform = '';
+      dlg.style.maxHeight = '';
+      setSheetState(action);
+    });
+  }
+  grab.addEventListener('pointerup', e=> release(e, false));
+  grab.addEventListener('pointercancel', e=> release(e, true));
+}
+function closeDetail(){
+  document.getElementById('overlay-detail').classList.add('hidden');
+  document.body.style.overflow = '';
+}
 
 /* ============ Confirm delete ============ */
 function openConfirm(id){
@@ -2022,13 +2139,6 @@ function openForm(id){
   const existing = id ? state.games.find(x=>x.id===id) : null;
   draft = existing ? JSON.parse(JSON.stringify(existing)) : blankGame();
   draft._isNew = !existing;
-  draft._quick = !existing; // nuovo gioco = form rapido; modifica = form completo
-  if(!existing){
-    const t = state.activeTab;
-    if(t === 'in-corso' || t === 'finito'){ draft.status = t; }
-    else if(t === 'da-comprare'){ draft.status = null; draft.wantToBuy = true; }
-    if(t === 'in-corso') draft.play.startDate = new Date().toISOString().slice(0,10);
-  }
   resetIgdb();
   renderFormShell();
 }
@@ -2038,7 +2148,6 @@ function renderFormShell(){
   dlg.innerHTML = `
     <div class="dialog-head">
       <h2>${draft._isNew ? 'Aggiungi gioco' : 'Modifica gioco'}</h2>
-      <button type="button" data-action="close" aria-label="Chiudi">&times;</button>
     </div>
     <div class="dialog-body" id="form-body"></div>
     <div class="dialog-foot">
@@ -2050,130 +2159,7 @@ function renderFormShell(){
   document.getElementById('overlay-form').classList.remove('hidden');
 }
 
-/* ============ Form rapido (solo "Aggiungi gioco") ============ */
-const QUICK_STATES = [
-  ['da-giocare','Da giocare'],
-  ['in-corso','In corso'],
-  ['finito','Finito'],
-  ['wish','Lista desideri']
-];
-const QUICK_PLATFORMS = [
-  ['PC','PC'],
-  ['Switch','Nintendo Switch'],
-  ['PS5','PlayStation 5'],
-  ['Xbox','Xbox Series X|S']
-];
-function quickStateOf(g){
-  if(!g.status && g.wantToBuy) return 'wish';
-  return g.status || 'wish';
-}
-function quickPlatformOf(g, st){
-  if(st === 'in-corso' || st === 'finito') return (g.play && g.play.platform) || '';
-  if(st === 'da-giocare') return ((g.ownership||[])[0] || {}).platform || '';
-  return (g.releasePlatforms||[])[0] || '';
-}
-function setQuickState(k){
-  const today = new Date().toISOString().slice(0,10);
-  if(k === 'wish'){ draft.status = null; draft.wantToBuy = true; }
-  else { draft.status = k; draft.wantToBuy = false; }
-  if(k === 'in-corso' && !draft.play.startDate) draft.play.startDate = today;
-  if(k === 'finito' && !draft.play.endDate) draft.play.endDate = today;
-  if(k === 'finito' && draft.isInfinite) draft.isInfinite = false;
-}
-function setQuickPlatform(p){
-  const st = quickStateOf(draft);
-  const cur = quickPlatformOf(draft, st);
-  const val = cur === p ? '' : p; // secondo tap = deseleziona
-  if(st === 'in-corso' || st === 'finito'){
-    draft.play.platform = val;
-    if(val && !draft.play.accessType) draft.play.accessType = 'owned';
-  } else if(st === 'da-giocare'){
-    if(!draft.ownership.length){
-      if(val) draft.ownership.push({ platform:val, format:'digitale', store:'', drmFree:false, price:null });
-    } else {
-      draft.ownership[0].platform = val;
-    }
-  } else {
-    draft.releasePlatforms = val ? [val] : [];
-  }
-}
-function handleQuick(el){
-  const spec = el.dataset.q;
-  const i = spec.indexOf(':');
-  const kind = i < 0 ? spec : spec.slice(0, i);
-  const val = i < 0 ? '' : spec.slice(i + 1);
-  if(kind === 'state') setQuickState(val);
-  else if(kind === 'plat') setQuickPlatform(val);
-  else if(kind === 'hype'){ const n = Number(val); draft.hype = (Number(draft.hype) === n) ? null : n; }
-  else if(kind === 'more'){ draft._quick = false; }
-  renderFormBody();
-}
-function renderQuickBody(){
-  const g = draft;
-  const future = isFutureRelease(g);
-  const st = quickStateOf(g);
-  const cur = quickPlatformOf(g, st);
-  const known = QUICK_PLATFORMS.map(p => p[1]);
-
-  const picked = (g.igdbId || g.coverImage) ? `
-    <div class="q-pick">
-      <div class="thumb">${g.coverImage ? `<img src="${esc(g.coverImage)}" alt="">` : '<i class="ti ti-device-gamepad-2" aria-hidden="true"></i>'}</div>
-      <div class="meta"><b>${esc(g.title)}</b>${esc((g.genres||[]).join(', '))}${g.releaseDate ? ' · ' + esc(g.releaseDate.slice(0,4)) : ''} · da IGDB</div>
-      <i class="ti ti-circle-check ok" aria-hidden="true"></i>
-    </div>` : '';
-
-  const tiles = future ? `
-    <p class="hint" style="margin:14px 0 0;">Esce il ${formatDate(g.releaseDate)}: finirà nella scheda "In uscita".</p>
-    <div class="checkbox-row" style="margin-top:12px;">
-      <input type="checkbox" id="f-preorder" data-field="preorder" ${g.preorder?'checked':''}>
-      <label for="f-preorder">Prenotato</label>
-    </div>` : `
-    <p class="q-label">Dove lo metti?</p>
-    <div class="q-tiles">${QUICK_STATES.map(([k,l]) =>
-      `<button type="button" class="q-tile${st===k?' on':''}" data-q="state:${k}">${l}</button>`).join('')}</div>`;
-
-  let platforms = '';
-  if(!future){
-    const chips = QUICK_PLATFORMS.map(([l,v]) =>
-      `<button type="button" class="q-chip${cur===v?' on':''}" data-q="plat:${esc(v)}">${l}</button>`);
-    if(cur && !known.includes(cur)) chips.push(`<button type="button" class="q-chip on" data-q="plat:${esc(cur)}">${esc(cur)}</button>`);
-    platforms = `<p class="q-label">Piattaforma</p><div class="q-chips">${chips.join('')}</div>`;
-  }
-
-  const showHype = future || st === 'wish' || st === 'da-giocare';
-  const hype = showHype ? `
-    <p class="q-label">Quanto ti attira?</p>
-    <div class="q-rate">
-      ${[1,2,3,4,5].map(n => `<button type="button" class="flame${Number(g.hype)>=n?' on':''}" data-q="hype:${n}" aria-label="Hype ${n}"><i class="ti ti-flame"></i></button>`).join('')}
-      <span class="q-rate-label">${g.hype ? esc(HYPE_LABELS[g.hype]) : ''}</span>
-    </div>` : '';
-
-  const rating = Number(g.play && g.play.rating) || 0;
-  const stars = (!future && st === 'finito') ? `
-    <p class="q-label">Voto (0–10, anche con decimali)</p>
-    <input type="number" inputmode="decimal" min="0" max="10" step="0.1" data-field="play.rating" value="${rating ? rating : ''}" placeholder="Es. 8.5" style="max-width:140px;">` : '';
-
-  document.getElementById('form-body').innerHTML = `
-    <div class="field">
-      <label>Titolo *</label>
-      <input type="text" data-field="title" value="${esc(g.title)}" placeholder="Cerca o scrivi il titolo" autocomplete="off">
-      <div class="igdb-wrap" id="igdb-box" aria-live="polite"></div>
-      ${picked}
-    </div>
-    ${tiles}
-    ${platforms}
-    ${hype}
-    ${stars}
-    <button type="button" class="q-more" data-q="more">Aggiungi altri dettagli</button>
-  `;
-  renderIgdbBox();
-}
-
 function renderFormBody(){
-  if(draft._quick) renderQuickBody(); else renderFullFormBody();
-}
-
-function renderFullFormBody(){
   const g = draft;
   const ownershipRows = (g.ownership||[]).map((o,i)=>`
     <div class="owned-entry" data-own-index="${i}">
@@ -2310,7 +2296,7 @@ function renderFullFormBody(){
         </div>
         <div class="field">
           <label>Voto (0–10)</label>
-          <input type="number" inputmode="decimal" min="0" max="10" step="0.1" data-field="play.rating" value="${g.play.rating||0}">
+          <input type="number" min="0" max="10" step="1" data-field="play.rating" value="${g.play.rating||0}">
         </div>
       </div>
       <div class="field">
@@ -2596,8 +2582,6 @@ function onFormDialogClick(e){
   if(pick){ pickIgdb(pick.dataset.igdbPick); return; }
   // Click fuori dalla tendina: la richiudo (resta possibile riscrivere il titolo per riaprirla).
   if(igdb.status === 'results' && !(t.closest && t.closest('.igdb-wrap'))){ resetIgdb(); renderIgdbBox(); }
-  const quick = t.closest && t.closest('[data-q]');
-  if(quick){ handleQuick(quick); return; }
   if(t.matches('[data-action="close"]')){ closeForm(); return; }
   if(t.matches('[data-action="save"]')){ saveDraft(); return; }
   if(t.matches('[data-action="remove-cover"]')){
@@ -2643,7 +2627,6 @@ async function saveDraft(){
   const idx = state.games.findIndex(x=>x.id===draft.id);
   const clean = JSON.parse(JSON.stringify(draft));
   delete clean._isNew;
-  delete clean._quick;
   if(idx>=0) state.games[idx] = clean;
   else state.games.push(clean);
   await persistGame(clean);
@@ -2654,6 +2637,13 @@ async function saveDraft(){
 /* ============ Global bindings ============ */
 function bindGlobalEvents(){
   document.getElementById('btn-add').addEventListener('click', ()=> openForm(null));
+  document.getElementById('fab-add').addEventListener('click', ()=> openForm(null));
+  // Esc: chiude prima il menu "⋯" del dettaglio, poi il pannello stesso
+  document.addEventListener('keydown', e=>{
+    if(e.key !== 'Escape') return;
+    if(document.getElementById('overlay-detail').classList.contains('hidden')) return;
+    if(!closeSheetMenu()) closeDetail();
+  });
 
   // Form dialog: bound once on the persistent container, since its inner
   // HTML gets rebuilt on every renderFormBody() call (add/remove ownership rows, etc.)
@@ -2748,18 +2738,7 @@ function bindGlobalEvents(){
   // i dati inseriti con un tap accidentale sullo sfondo.
   document.getElementById('overlay-confirm').addEventListener('click', e=>{ if(e.target.id==='overlay-confirm') closeConfirm(); });
 
-  document.getElementById('btn-fab').addEventListener('click', ()=> openForm(null));
-
-  // Menu account: "Esci" non sta più accanto ad "Aggiungi gioco".
-  const acctBtn = document.getElementById('btn-account');
-  const acctMenu = document.getElementById('acct-menu');
-  function setAcctMenu(open){
-    acctMenu.classList.toggle('open', open);
-    acctBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-  }
-  acctBtn.addEventListener('click', e=>{ e.stopPropagation(); setAcctMenu(!acctMenu.classList.contains('open')); });
-  document.addEventListener('click', e=>{ if(!acctMenu.contains(e.target)) setAcctMenu(false); });
-  document.getElementById('btn-logout').addEventListener('click', ()=>{ setAcctMenu(false); signOut(auth); });
+  document.getElementById('btn-logout').addEventListener('click', ()=> signOut(auth));
 }
 
 /* ============ Login ============ */
@@ -2817,7 +2796,6 @@ bindLoginEvents();
 onAuthStateChanged(auth, (user)=>{
   if(user){
     currentUser = user;
-    document.getElementById('acct-mail').textContent = user.email || '';
     document.getElementById('login-screen').classList.add('hidden');
     document.getElementById('app').classList.remove('hidden');
     loadGames();
