@@ -2105,7 +2105,6 @@ function handleQuick(el){
   if(kind === 'state') setQuickState(val);
   else if(kind === 'plat') setQuickPlatform(val);
   else if(kind === 'hype'){ const n = Number(val); draft.hype = (Number(draft.hype) === n) ? null : n; }
-  else if(kind === 'star'){ const r = Number(val) * 2; draft.play.rating = (Number(draft.play.rating) === r) ? 0 : r; }
   else if(kind === 'more'){ draft._quick = false; }
   renderFormBody();
 }
@@ -2151,11 +2150,8 @@ function renderQuickBody(){
 
   const rating = Number(g.play && g.play.rating) || 0;
   const stars = (!future && st === 'finito') ? `
-    <p class="q-label">Voto</p>
-    <div class="q-rate">
-      ${[1,2,3,4,5].map(n => `<button type="button" class="${rating>=n*2?'on':''}" data-q="star:${n}" aria-label="${n} stelle">★</button>`).join('')}
-      <span class="q-rate-label">${rating ? rating + '/10' : ''}</span>
-    </div>` : '';
+    <p class="q-label">Voto (0–10, anche con decimali)</p>
+    <input type="number" inputmode="decimal" min="0" max="10" step="0.1" data-field="play.rating" value="${rating ? rating : ''}" placeholder="Es. 8.5" style="max-width:140px;">` : '';
 
   document.getElementById('form-body').innerHTML = `
     <div class="field">
@@ -2314,7 +2310,7 @@ function renderFullFormBody(){
         </div>
         <div class="field">
           <label>Voto (0–10)</label>
-          <input type="number" min="0" max="10" step="1" data-field="play.rating" value="${g.play.rating||0}">
+          <input type="number" inputmode="decimal" min="0" max="10" step="0.1" data-field="play.rating" value="${g.play.rating||0}">
         </div>
       </div>
       <div class="field">
