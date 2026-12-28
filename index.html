@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barriecito&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
 
-<!-- Icone (lente di ricerca, freccia, stelle, fiammelle…) usate dalla barra filtri -->
+<!-- Icone (lente di ricerca, freccia, fiammelle…) usate dalla barra filtri -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont/dist/tabler-icons.min.css">
 <style>
   :root{
@@ -342,8 +342,7 @@
   }
   .dot i{ width:7px; height:7px; border-radius:50%; display:inline-block; }
 
-  .stars{ font-size: 13px; letter-spacing: 1px; color: var(--brass); }
-  .stars .off{ color: var(--line); }
+  .card-meta .row span.voto{ color: var(--brass); font-weight:700; }
 
   .card-tags{ display:flex; gap:6px; flex-wrap:wrap; margin-top:auto; }
   .badges-row{ display:flex; gap:6px; flex-wrap:wrap; }
@@ -404,6 +403,7 @@
   .cover-pick{ display:inline-block; background:var(--paper); border:1px solid var(--ink); border-radius:var(--radius); padding:10px 16px; font-size:14px; font-weight:600; color:var(--ink); cursor:pointer; }
 
   /* Ricerca IGDB nel form */
+  .igdb-search-btn{ margin-top:8px; }
   .igdb-wrap{ margin-top:8px; }
   .igdb-wrap:empty{ display:none; }
   .igdb-list{ border:1px solid var(--border-strong); border-radius:var(--radius); background:var(--paper-hi); max-height:340px; overflow-y:auto; box-shadow: var(--shadow-flat-sm); }
@@ -885,12 +885,25 @@ function statusClass(g){
   if(g.isInfinite) return 'infinito';
   return g.status || '';
 }
-function starString(rating){
-  if(!rating) return '<span class="off">valutazione assente</span>';
-  const full = Math.round(rating/2); // scala 0–10 -> 5 stelline, ogni stella = 2 punti
-  let out = '';
-  for(let i=0;i<5;i++){ out += i<full ? '★' : '<span class="off">★</span>'; }
-  return out + ' <span style="color:var(--ink-soft); font-size:11.5px;">(' + rating + '/10)</span>';
+/* ---- Voto (0–10, un decimale) ---- */
+function ratingOf(g){
+  return Math.round((Number(g.play && g.play.rating) || 0) * 10) / 10;
+}
+// Fasce del filtro "Voto": ogni fascia parte da "min" e arriva fino alla successiva.
+const VOTO_RANGES = [
+  { label:'Minore di 5', min:0 },
+  { label:'5.0 al 5.9',  min:5 },
+  { label:'6.0 al 6.9',  min:6 },
+  { label:'7.0 al 7.9',  min:7 },
+  { label:'8.0 al 8.9',  min:8 },
+  { label:'9.0 al 10.0', min:9 }
+];
+// Un gioco senza voto (0 o vuoto) ha una voce a parte.
+const NO_VOTO = 'Senza voto';
+function votoRangeOf(g){
+  const r = ratingOf(g);
+  if(r <= 0) return NO_VOTO;
+  return VOTO_RANGES.filter(x => r >= x.min).pop().label;
 }
 
 /* ---- Hype (fiammelle) ---- */
@@ -944,12 +957,6 @@ function releasePlatformsInLibrary(){
   const set = new Set();
   state.games.forEach(g => { if(isFutureRelease(g)) releasePlatformsOf(g).forEach(p=>set.add(p)); });
   return Array.from(set).sort();
-}
-// Scala 0–10 -> 5 stelline (stessa conversione usata da starString per le card).
-function starCountOf(g){
-  const r = Number(g.play && g.play.rating) || 0;
-  if(!r) return 0;
-  return Math.min(5, Math.max(0, Math.round(r/2)));
 }
 function hypeCountOf(g){
   return Number(g.hype) || 0;
@@ -1253,8 +1260,8 @@ function groupsFor(tabId){
     (g,sel)=> !sel.length || (g.genres||[]).some(x=>sel.includes(x)));
   const platformGroup = (label)=> chipsGroup('platforms', label||'Piattaforma', allPlatformsInLibrary(),
     (g,sel)=> !sel.length || allPlatformsOf(g).some(x=>sel.includes(x)));
-  const votoGroup = chipsGroup('voto','Voto', [1,2,3,4,5],
-    (g,sel)=> !sel.length || sel.map(Number).includes(starCountOf(g)), 'star');
+  const votoGroup = chipsGroup('voto','Voto', VOTO_RANGES.map(x=>x.label).concat(NO_VOTO),
+    (g,sel)=> !sel.length || sel.includes(votoRangeOf(g)));
   const hypeGroup = chipsGroup('hype','Hype', [1,2,3,4,5],
     (g,sel)=> !sel.length || sel.map(Number).includes(hypeCountOf(g)), 'flame');
 
@@ -1776,7 +1783,7 @@ function cardTemplate(g){
     rows.push(`<div class="row"><span>Genere</span><span>${esc((g.genres||[]).join(', ')) || '—'}</span></div>`);
     rows.push(`<div class="row"><span>Uscita</span><span>${formatDate(g.releaseDate)}</span></div>`);
     rows.push(`<div class="row"><span>Periodo</span><span>${formatDate(g.play && g.play.startDate)} – ${formatDate(g.play && g.play.endDate)}</span></div>`);
-    rows.push(`<div class="row"><span>Ore: <b style="color:var(--ink);font-weight:500;">${(g.play && g.play.hours) ? g.play.hours + ' h' : '—'}</b></span><span class="stars">${(g.play && g.play.rating) ? starString(g.play.rating) : '<span class="off">—</span>'}</span></div>`);
+    rows.push(`<div class="row"><span>Ore: <b style="color:var(--ink);font-weight:500;">${(g.play && g.play.hours) ? g.play.hours + ' h' : '—'}</b></span><span class="voto">${ratingOf(g) > 0 ? ratingOf(g).toFixed(1) + '/10' : '—'}</span></div>`);
 
   } else { // infinito (o fallback)
     const playedLine = g.play && g.play.platform
@@ -1784,7 +1791,7 @@ function cardTemplate(g){
       : '—';
     rows.push(`<div class="row"><span>Giocato su</span><span>${playedLine}</span></div>`);
     rows.push(`<div class="row"><span>Genere</span><span>${esc((g.genres||[]).join(', ')) || '—'}</span></div>`);
-    rows.push(`<div class="row"><span>Ore: <b style="color:var(--ink);font-weight:500;">${(g.play && g.play.hours) ? g.play.hours + ' h' : '—'}</b></span><span class="stars">${(g.play && g.play.rating) ? starString(g.play.rating) : '<span class="off">—</span>'}</span></div>`);
+    rows.push(`<div class="row"><span>Ore: <b style="color:var(--ink);font-weight:500;">${(g.play && g.play.hours) ? g.play.hours + ' h' : '—'}</b></span><span class="voto">${ratingOf(g) > 0 ? ratingOf(g).toFixed(1) + '/10' : '—'}</span></div>`);
   }
 
   return `
@@ -1892,7 +1899,7 @@ function openDetail(id){
   const dlg = document.getElementById('detail-dialog');
   const p = g.play || {};
   const hours = Number(p.hours) || 0;
-  const rating = Number(p.rating) || 0;
+  const rating = ratingOf(g);
   const hype = Number(g.hype) || 0;
   const wishPrice = g.wantToBuy && Number(g.wishlistPrice) > 0 ? Number(g.wishlistPrice) : 0;
   const hasRange = validIso(p.startDate) && validIso(p.endDate) && p.endDate >= p.startDate;
@@ -1900,7 +1907,7 @@ function openDetail(id){
   // --- Riquadri in evidenza (solo quelli con un dato) ---
   const tiles = [];
   if(hours > 0) tiles.push({ v: hours + ' h', l: 'giocate' });
-  if(rating > 0) tiles.push({ v: rating + '/10', l: 'voto', cls: 'brass' });
+  if(rating > 0) tiles.push({ v: rating.toFixed(1) + '/10', l: 'voto', cls: 'brass' });
   let durationInTile = false;
   if(wishPrice){
     tiles.push({ v: eur(wishPrice), l: 'target' });
@@ -2217,8 +2224,9 @@ function renderFormBody(){
       <legend>Informazioni generali</legend>
       <div class="field">
         <label>Titolo *</label>
-        <input type="text" data-field="title" value="${esc(g.title)}" placeholder="Titolo del gioco"${g._isNew ? ' autocomplete="off"' : ''}>
-        ${g._isNew ? '<div class="igdb-wrap" id="igdb-box" aria-live="polite"></div>' : ''}
+        <input type="text" data-field="title" value="${esc(g.title)}" placeholder="Titolo del gioco" autocomplete="off">
+        ${g._isNew ? '' : '<button type="button" class="secondary igdb-search-btn" data-action="igdb-search"><i class="ti ti-search" aria-hidden="true"></i> Cerca copertina su IGDB</button>'}
+        <div class="igdb-wrap" id="igdb-box" aria-live="polite"></div>
       </div>
       <div class="field-row">
         <div class="field">
@@ -2296,7 +2304,7 @@ function renderFormBody(){
         </div>
         <div class="field">
           <label>Voto (0–10)</label>
-          <input type="number" min="0" max="10" step="1" data-field="play.rating" value="${g.play.rating||0}">
+          <input type="number" min="0" max="10" step="0.1" data-field="play.rating" value="${g.play.rating||0}">
         </div>
       </div>
       <div class="field">
@@ -2371,7 +2379,7 @@ function renderFormBody(){
   renderIgdbBox();
 }
 
-/* ============ Ricerca IGDB (via Cloud Function, solo form "Aggiungi") ============ */
+/* ============ Ricerca IGDB (via Cloud Function, form "Aggiungi" e "Modifica") ============ */
 const igdbSearchFn = httpsCallable(functions, 'igdbSearch', { timeout: 15000 });
 const igdbGameFn = httpsCallable(functions, 'igdbGame', { timeout: 30000 });
 const igdb = { timer:null, reqId:0, status:'idle', results:[], msg:'' };
@@ -2426,7 +2434,7 @@ function renderIgdbBox(){
   if(st === 'picking'){ box.innerHTML = '<div class="igdb-note">Importo i dati del gioco…</div>'; return; }
   if(st === 'empty'){ box.innerHTML = '<div class="igdb-note">Nessun risultato su IGDB: compila i campi a mano.</div>'; return; }
   if(st === 'error'){ box.innerHTML = '<div class="igdb-note err">' + esc(igdb.msg) + '</div>'; return; }
-  if(st === 'done'){ box.innerHTML = '<div class="igdb-note ok">Dati importati da IGDB: controllali e modificali se serve.</div>'; return; }
+  if(st === 'done'){ box.innerHTML = '<div class="igdb-note ok">' + esc(igdb.msg) + '</div>'; return; }
   box.innerHTML = '<div class="igdb-list">' + igdb.results.map(r => `
       <button type="button" class="igdb-item" data-igdb-pick="${esc(r.id)}">
         <span class="igdb-thumb">${r.thumb ? `<img src="${esc(r.thumb)}" alt="" loading="lazy">` : '<i class="ti ti-device-gamepad-2" aria-hidden="true"></i>'}</span>
@@ -2435,21 +2443,33 @@ function renderIgdbBox(){
       </button>`).join('') + '</div><div class="igdb-credit">Fonte: IGDB.com</div>';
 }
 async function pickIgdb(id){
+  clearTimeout(igdb.timer);
+  const reqId = ++igdb.reqId;
+  const target = draft;
   igdb.status = 'picking'; renderIgdbBox();
   try{
     const res = await igdbGameFn({ id: Number(id) });
+    // Se nel frattempo il form è stato chiuso (o ne è stato aperto un altro), ignoro.
+    if(reqId !== igdb.reqId || draft !== target) return;
     const d = res.data || {};
     // Compilo SOLO i campi "oggettivi": quelli personali restano come sono.
-    if(d.name) draft.title = d.name;
-    if(d.genres && d.genres.length) draft.genres = d.genres;
-    if(d.releaseDate) draft.releaseDate = d.releaseDate;
-    if(d.platforms && d.platforms.length) draft.releasePlatforms = d.platforms;
+    // In aggiunta IGDB sovrascrive; in modifica riempie solo i campi vuoti,
+    // per non perdere quanto già censito. La copertina scelta vale sempre.
+    const fill = empty => draft._isNew || empty;
+    if(d.name && fill(!draft.title.trim())) draft.title = d.name;
+    if(d.genres && d.genres.length && fill(!draft.genres.length)) draft.genres = d.genres;
+    if(d.releaseDate && fill(!draft.releaseDate)) draft.releaseDate = d.releaseDate;
+    if(d.platforms && d.platforms.length && fill(!(draft.releasePlatforms||[]).length)) draft.releasePlatforms = d.platforms;
     if(d.coverImage) draft.coverImage = d.coverImage;
     draft.igdbId = d.id;
     resetIgdb();
     igdb.status = 'done';
+    if(draft._isNew) igdb.msg = 'Dati importati da IGDB: controllali e modificali se serve.';
+    else if(d.coverImage) igdb.msg = 'Copertina importata da IGDB (compilati solo i campi vuoti). Premi "Salva" per confermare.';
+    else igdb.msg = 'IGDB non ha una copertina per questo gioco: compilati solo i campi vuoti.';
     renderFormBody();
   }catch(e){
+    if(reqId !== igdb.reqId || draft !== target) return;
     console.error('Errore importazione IGDB', e);
     igdb.status = 'error'; igdb.msg = igdbErrorText(e);
     renderIgdbBox();
@@ -2516,7 +2536,7 @@ function onFormFieldChange(e){
   }
   if(!t.matches('[data-field]')) return;
   const field = t.dataset.field;
-  if(field === 'title' && e.type === 'input' && draft._isNew) scheduleIgdbSearch(t.value);
+  if(field === 'title' && e.type === 'input') scheduleIgdbSearch(t.value);
 
   // Fix bug date: mentre si digitano le cifre di un input type="date" (es. si
   // sta riscrivendo solo l'anno), finché la data non è completa il browser
@@ -2580,6 +2600,12 @@ function onFormDialogClick(e){
   const t = e.target;
   const pick = t.closest && t.closest('[data-igdb-pick]');
   if(pick){ pickIgdb(pick.dataset.igdbPick); return; }
+  if(t.closest && t.closest('[data-action="igdb-search"]')){
+    clearTimeout(igdb.timer);
+    const q = draft.title.trim();
+    if(q) runIgdbSearch(q);
+    return;
+  }
   // Click fuori dalla tendina: la richiudo (resta possibile riscrivere il titolo per riaprirla).
   if(igdb.status === 'results' && !(t.closest && t.closest('.igdb-wrap'))){ resetIgdb(); renderIgdbBox(); }
   if(t.matches('[data-action="close"]')){ closeForm(); return; }
